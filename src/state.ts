@@ -58,7 +58,8 @@ export interface Market extends PriceOut {
 export async function market(now = Date.now()): Promise<Market> {
   const all = await rows()
   const bal = Number(await tokenBalance(marginAccount(), USDC, NETWORK)) / 1e6
-  const sales = all.filter((r) => r.e.k === 'sale')
+  // demand is sales from accounts that are not ours: rehearsal runs never move the price
+  const sales = all.filter((r) => r.e.k === 'sale' && !r.e.ours)
   const avgCostUsd = avgBriefCost(all)
   const salesLastHour = sales.filter((r) => now - t(r) < 3_600_000).length
   const salesLast6h = sales.filter((r) => now - t(r) < 6 * 3_600_000).length

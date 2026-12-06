@@ -62,7 +62,7 @@ Discovery: the route declares the Blocky402 bazaar extension, so the facilitator
 Margin sells the same composed brief many times and pays for it once.
 
 - **Cost per brief**: about $0.03 across five supplier calls and the inference that writes the text, plus one HCS message fee.
-- **Price**: `max($0.10, 3 x trailing average cost)`. Three or more sales in the last hour multiply it by 1.5. No sale in six hours multiplies it by 0.7 with a floor of 1.2 x cost. Every change is a `decision` line on the ledger.
+- **Price**: `max($0.10, 3 x trailing average cost)`. Three or more sales from other accounts in the last hour multiply it by 1.5. No sale in six hours multiplies it by 0.7 with a floor of 1.2 x cost. Every change is a `decision` line on the ledger.
 - **Cache**: a brief per token is reused for ten minutes. Buyer two and every buyer after in that window cost Margin nothing, which is where the margin comes from.
 - **Revenue** counts only sales from accounts that are not ours. Rehearsal accounts and the seed account are listed in `src/state.ts`, their sales carry `ours: true`, and the ledger summary leaves them out of revenue. Seed HBAR is booked as `capital`, never as revenue.
 - **Costs** are every supplier purchase, the inference, and the HCS fees, each with its transaction.

@@ -32,7 +32,7 @@ Run the buyer again within ten minutes. The brief is served from the cache: no s
 
 ## 2:30 Price moves (40 s)
 
-Dashboard price card: the price decisions on the ledger (0.07, 0.10, 0.15) and the reason strings. Three sales in an hour raise it by 1.5x, six quiet hours lower it, and it never falls below 1.2x cost. Show `/api/health`.
+Dashboard price card: the price decisions on the ledger with their reason strings. Three sales from accounts that are not ours in an hour raise it by 1.5x, six quiet hours lower it, and it never falls below 1.2x cost. Show `/api/health`.
 
 ## 3:10 A supplier drops out (30 s)
 

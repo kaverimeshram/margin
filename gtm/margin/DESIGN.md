@@ -4,7 +4,7 @@ What the user sees and does, screen by screen, and the visual system it uses.
 
 ## The core loop
 
-A buyer agent calls GET /api/brief?token=<HTS token id>, receives a 402 with x402 payment requirements and a signed price, pays in USDC or HBAR on hedera:testnet, and receives one composed brief: a BUY, CAUTION or AVOID call per item and the cost basis of every supplier input behind it. The human watching opens the ledger page and sees the same sale appear as revenue, the supplier purchases appear as cost, and the margin move, each line linked to HashScan. A second buyer inside the ten minute window gets the cached brief at near zero cost, and the margin widens.
+A buyer agent calls GET /api/brief with a token query parameter set to an HTS token id, receives a 402 with x402 payment requirements and a signed price, pays in USDC or HBAR on hedera:testnet, and receives one composed brief: a BUY, CAUTION or AVOID call per item and the cost basis of every supplier input behind it. The human watching opens the ledger page and sees the same sale appear as revenue, the supplier purchases appear as cost, and the margin move, each line linked to HashScan. A second buyer inside the ten minute window gets the cached brief at near zero cost, and the margin widens.
 
 ## Screens
 
