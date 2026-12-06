@@ -98,5 +98,22 @@ Deploy: `vercel deploy --prod` with the `HEDERA_TESTNET_*`, `LEDGER_TESTNET_TOPI
 
 ## Evidence
 
+Live run against the deployed API, one paid brief end to end (every transaction confirmed on the Hedera mirror node):
+
+| Step | Amount | HashScan |
+| --- | --- | --- |
+| Buyer pays Margin | $0.10 USDC | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547978-276885234) |
+| Margin pays bunker (token risk) | $0.01 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547979-372649129) |
+| Margin pays pqm-agent (pool stress) | $0.01 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547978-645006460) |
+| Margin pays usevouch (price) | $0.003 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547979-334796258) |
+| Margin pays usevouch (news) | $0.003 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547979-061674012) |
+| Margin pays copay (divergence) | $0.001486 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547977-032915182) |
+| Margin pays rhizo (inference) | $0.003 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547991-939618603) |
+| Sale line on the HCS ledger | | [tx](https://hashscan.io/testnet/transaction/1796548013.807008906) |
+
 - Agent account created and funded: [HashScan](https://hashscan.io/testnet/transaction/0.0.10855086-1796546715-715341379)
+- Rehearsal USDC capital moved in: [HashScan](https://hashscan.io/testnet/transaction/0.0.11759572-1796547697-478997194)
 - Ledger topic: [HashScan](https://hashscan.io/testnet/topic/0.0.11759576)
+- Bazaar listing: the Blocky402 [discovery list](https://api.testnet.blocky402.com/discovery/resources?limit=100) carries the Margin resource with payTo 0.0.11759570.
+
+`scripts/e2e.ts` repeats this run from a separate buyer account and asserts the exact credit to Margin, at least three confirmed supplier transactions, and a sale line whose transaction matches. Pointing one supplier at a wrong payTo turns the run red.

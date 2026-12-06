@@ -3,107 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Specialist · market maker desk for the SaucerSwap order book</title>
-<meta name="description" content="Specialist quotes both sides of the SaucerSwap order book on Hedera, books every fill and cost to an HCS topic, and pays for its own inputs over x402.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+<title>Margin: public ledger</title>
+<meta name="description" content="Margin buys risk data from live x402 sellers, resells one composed brief, and records every sale and purchase on an HCS ledger.">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="bar">
+<header class="top">
   <div class="brand">
-    <span class="mark" aria-hidden="true"><i></i><i></i></span>
-    <div>
-      <h1>Specialist</h1>
-      <p>Designated market maker · SaucerSwap order book · Hedera</p>
-    </div>
+    <h1>Margin</h1>
+    <p class="tag">An agent that buys risk data, resells one brief, and books every line on Hedera.</p>
   </div>
-  <div class="bar-right">
-    <span class="live"><span class="dot"></span><span id="clock">connecting</span></span>
-    <div class="seg" role="tablist" aria-label="Ledger network">
-      <button class="seg-btn" data-net="mainnet" role="tab">Mainnet</button>
-      <button class="seg-btn" data-net="testnet" role="tab">Testnet</button>
-    </div>
-    <a class="btn btn-primary" id="topicBtn" href="#" target="_blank" rel="noopener">Ledger on HashScan</a>
-  </div>
+  <dl class="ids">
+    <div><dt>UAID</dt><dd><code id="uaid">loading</code> <button type="button" id="copy-uaid" class="copy" hidden>copy</button></dd></div>
+    <div><dt>Agent account</dt><dd id="acct">loading</dd></div>
+    <div><dt>HCS topic</dt><dd id="topic">loading</dd></div>
+    <div><dt>Profiles</dt><dd><a href="/.well-known/ucp">ucp</a> &middot; <a href="/.well-known/agent-card.json">agent-card.json</a></dd></div>
+  </dl>
 </header>
 
 <main>
-  <section class="hero panel">
-    <div class="hero-head">
-      <div>
-        <span class="eyebrow">Book 1 · HBAR/USDC · spread between best bid and best ask</span>
-        <h2 id="heroLine">Reading the book</h2>
-      </div>
-      <div class="hero-meta" id="heroMeta"></div>
-    </div>
-    <div class="spreads">
-      <div class="spread-cell" id="beforeCell">
-        <span class="lbl">Before Specialist</span>
-        <span class="big" id="beforeSpread">·</span>
-        <span class="sub" id="beforeSub"></span>
-      </div>
-      <div class="arrow" aria-hidden="true">→</div>
-      <div class="spread-cell now">
-        <span class="lbl">Now, live <code>/depth/1</code></span>
-        <span class="big" id="nowSpread">·</span>
-        <span class="sub" id="nowSub"></span>
-      </div>
-    </div>
-    <div class="gapbar" id="gapbar" aria-label="Best bid and ask on a shared price axis"></div>
-  </section>
+<section class="money" aria-label="Money line">
+  <div class="cell in"><span class="lbl">Revenue, other accounts</span><b id="m-rev" class="fig">$0.0000</b><span class="sub" id="m-rev-sub">0 sales</span></div>
+  <div class="cell out"><span class="lbl">Total cost</span><b id="m-cost" class="fig">$0.0000</b><span class="sub" id="m-cost-sub">0 purchases</span></div>
+  <div class="cell net"><span class="lbl">Margin</span><b id="m-margin" class="fig">$0.0000</b><span class="sub">revenue minus cost</span></div>
+  <div class="cell muted"><span class="lbl">Rehearsal sales</span><b id="m-ours" class="fig struck">$0.0000</b><span class="sub">own account, not counted</span></div>
+  <div class="cell muted"><span class="lbl">Capital</span><b id="m-cap" class="fig">$0.00</b><span class="sub">not revenue</span></div>
+</section>
 
-  <section class="grid">
-    <div class="panel book">
-      <div class="panel-head">
-        <h3>Order book</h3>
-        <div class="tabs" id="bookTabs"></div>
-      </div>
-      <div class="book-body">
-        <svg id="depthChart" class="depth" role="img" aria-label="Cumulative depth chart"></svg>
-        <div class="ladder" id="ladder"></div>
-      </div>
-    </div>
+<div class="cols">
+  <div class="col-main">
+    <section aria-labelledby="h-brief">
+      <h2 id="h-brief">Latest brief cost table</h2>
+      <div id="briefs"></div>
+    </section>
+    <section aria-labelledby="h-tick">
+      <h2 id="h-tick">Ledger, newest first <span class="count" id="tick-n"></span></h2>
+      <table class="tape"><tbody id="ticker"></tbody></table>
+    </section>
+  </div>
 
-    <div class="side">
-      <div class="panel">
-        <div class="panel-head"><h3>Profit and loss</h3><span class="chip" id="pnlNet"></span></div>
-        <div class="tiles" id="tiles"></div>
-        <div class="costs" id="costs"></div>
+  <aside class="col-side">
+    <section aria-labelledby="h-price">
+      <h2 id="h-price">Live price</h2>
+      <div class="price">
+        <b id="p-price" class="fig big">$0.00</b>
+        <span id="p-mode" class="mode">mode</span>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h3>Agent</h3><span class="chip" id="agentNet"></span></div>
-        <dl class="kv" id="agent"></dl>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h3>Decisions</h3><span class="hint">widen · pause · stop · resume</span></div>
-        <ol class="feed" id="decisions"></ol>
-      </div>
-    </div>
-  </section>
+      <p id="p-reason" class="reason"></p>
+      <dl class="kv">
+        <div><dt>Avg input cost</dt><dd id="p-avg" class="fig">$0.0000</dd></div>
+        <div><dt>USDC balance</dt><dd id="p-bal" class="fig">$0.00</dd></div>
+        <div><dt>Sales, last hour</dt><dd id="p-1h" class="fig">0</dd></div>
+        <div><dt>Sales, last 6 hours</dt><dd id="p-6h" class="fig">0</dd></div>
+      </dl>
+      <h3>Last 5 price decisions</h3>
+      <ol id="decisions" class="decisions"></ol>
+    </section>
 
-  <section class="panel">
-    <div class="panel-head"><h3>Fills</h3><span class="hint">every maker fill, priced against fair value, with the taker's account</span></div>
-    <div class="tbl-wrap"><table class="tbl" id="fills"></table></div>
-  </section>
-
-  <section class="grid2">
-    <div class="panel">
-      <div class="panel-head"><h3>x402 receipts</h3><span class="hint">inputs the agent buys and pays for on Hedera</span></div>
-      <div class="tbl-wrap"><table class="tbl" id="receipts"></table></div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Tape</h3><span class="hint" id="tapeHint">book 1 public trades</span></div>
-      <div class="tbl-wrap"><table class="tbl" id="tape"></table></div>
-    </div>
-  </section>
+    <section aria-labelledby="h-buy">
+      <h2 id="h-buy">Buy a brief</h2>
+      <pre class="snip"><code>curl -i https://margin-x402.vercel.app/api/brief?token=0.0.429274</code></pre>
+      <p class="note">Answers 402 with x402 payment requirements. Pay, then receive the brief and its cost basis.</p>
+      <pre class="snip"><code>npx tsx scripts/x402-buy.ts --testnet https://margin-x402.vercel.app/api/brief?token=0.0.429274</code></pre>
+    </section>
+  </aside>
+</div>
 </main>
-
-<footer class="foot">
-  <span>Reads: SaucerSwap order book API, Hedera mirror node. Ledger entries are HCS messages; every row links to its consensus record.</span>
-  <span id="footTopic"></span>
-</footer>
-<script type="module" src="/app.js"></script>
+<footer class="foot"><span id="stamp">waiting for first read</span><span>refresh every 6s</span></footer>
+<script src="app.js"></script>
 </body>
 </html>

@@ -41,7 +41,7 @@ async function main() {
   const margin = need('MARGIN_ACCOUNT_ID_PUBLIC')
   const topic = need('LEDGER_TESTNET_TOPIC_ID')
 
-  const r = await pay(`${base}/api/brief?token=0.0.429274`, { network: 'testnet', asset: 'USDC', maxUsd: 0.5 })
+  const r = await pay(`${base}/api/brief?token=${process.env.E2E_TOKEN ?? '0.0.429274'}`, { network: 'testnet', asset: 'USDC', maxUsd: 0.5 })
   console.log('paid', r.usd, 'USD', r.hashscanUrl)
   const doc: any = r.body
   check(r.status === 200 && typeof doc?.text === 'string' && doc.text.length > 20, 'brief returned with text')

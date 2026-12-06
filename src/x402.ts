@@ -225,7 +225,7 @@ export async function pay(url: string, o: PayOpts = {}): Promise<PayResult> {
   if (bal < BigInt(r.amount)) throw new Error(`${accountId} holds ${bal} of ${r.asset}, needs ${r.amount}`)
 
   const { transaction, txId } = await buildSignedTransfer(r, accountId, key)
-  const payload = { x402Version: p.x402Version, resource: p.resource, accepted: r, payload: { transaction } }
+  const payload = { x402Version: p.x402Version, resource: p.resource, accepted: r, payload: { transaction }, ...(p.raw.extensions ? { extensions: p.raw.extensions } : {}) }
   const res = await request(url, o, { 'payment-signature': b64(payload) })
   const text = await res.text()
   let body: unknown = text
