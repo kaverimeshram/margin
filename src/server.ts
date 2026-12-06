@@ -24,12 +24,12 @@ async function quote(): Promise<Market> {
   if (quoteCache && Date.now() - quoteCache.at < 20_000) return quoteCache.m
   const m = await market()
   quoteCache = { at: Date.now(), m }
-  if (m.lastPriceUsd !== m.priceUsd || m.mode !== 'sell') {
+  const want = m.mode === 'conserve' ? 'conserve' : m.mode === 'paused' ? 'shutdown' : m.lastAction === 'conserve' || m.lastAction === 'shutdown' ? 'resume' : null
+  if (m.lastPriceUsd !== m.priceUsd || (want && want !== m.lastAction)) {
     const led = await openLedger(NETWORK)
     try {
       if (m.lastPriceUsd !== m.priceUsd) await led.append({ k: 'decision', action: 'price', priceUsd: m.priceUsd, reason: m.reason })
-      if (m.mode === 'conserve') await led.append({ k: 'decision', action: 'conserve', reason: m.reason })
-      if (m.mode === 'paused') await led.append({ k: 'decision', action: 'shutdown', reason: m.reason })
+      if (want && want !== m.lastAction) await led.append({ k: 'decision', action: want, reason: m.reason })
     } finally {
       await led.close()
     }

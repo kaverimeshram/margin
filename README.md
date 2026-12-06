@@ -86,8 +86,8 @@ The call per item is computed from the data: a token grade of A or B is BUY, C i
 git clone https://github.com/kaverimeshram/margin && cd margin
 npm install
 npm run create-account margin     # new ECDSA testnet account funded from SEED_TESTNET_* in .env
-npm run ledger:init -- testnet    # HCS topic
-npm run identity -- testnet       # HCS-14 UAID
+npx tsx scripts/ledger-init.ts testnet    # HCS topic
+npx tsx scripts/identity.ts testnet       # HCS-14 UAID
 npm run genesis                   # capital line and start line
 npm test                          # pricing branches
 npx tsx scripts/serve.ts          # local server on :3402

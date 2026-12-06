@@ -51,6 +51,8 @@ export interface Market extends PriceOut {
   salesLastHour: number
   salesLast6h: number
   lastPriceUsd: number | null
+  /** action of the newest decision line, to avoid repeating conserve, shutdown or resume lines */
+  lastAction: string | null
   spent24hUsd: number
 }
 
@@ -62,6 +64,8 @@ export async function market(now = Date.now()): Promise<Market> {
   const salesLastHour = sales.filter((r) => now - t(r) < 3_600_000).length
   const salesLast6h = sales.filter((r) => now - t(r) < 6 * 3_600_000).length
   const d = decide({ avgCostUsd, salesLastHour, salesLast6h, usdcBalanceUsd: bal })
-  const lastDecision = [...all].reverse().find((r) => r.e.k === 'decision' && r.e.action === 'price')
-  return { ...d, avgCostUsd, usdcBalanceUsd: bal, salesLastHour, salesLast6h, lastPriceUsd: lastDecision && lastDecision.e.k === 'decision' ? (lastDecision.e.priceUsd ?? null) : null, spent24hUsd: spentLast24h(all, now) }
+  const decisions = all.flatMap((r) => (r.e.k === 'decision' ? [r.e] : []))
+  const lastPrice = [...decisions].reverse().find((e) => e.action === 'price')
+  const lastMode = [...decisions].reverse().find((e) => e.action !== 'price')
+  return { ...d, avgCostUsd, usdcBalanceUsd: bal, salesLastHour, salesLast6h, lastPriceUsd: lastPrice?.priceUsd ?? null, lastAction: lastMode?.action ?? null, spent24hUsd: spentLast24h(all, now) }
 }

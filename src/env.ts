@@ -28,7 +28,7 @@ export async function rfetch(url: string, init?: RequestInit, tries = 6): Promis
 
 /** Set keys in the repo's .env (mode 600) and in process.env. Values only, never printed. */
 export function setEnv(kv: Record<string, string>) {
-  const path = new URL('../.env', import.meta.url).pathname
+  const path = process.cwd() + '/.env'
   let text = existsSync(path) ? readFileSync(path, 'utf8') : ''
   for (const [k, v] of Object.entries(kv)) {
     const re = new RegExp(`^${k}=.*$`, 'm')
