@@ -209,9 +209,9 @@ h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.
 .pill-own { background: var(--raised); color: var(--muted); font-weight: 500; }
 
 /* latest brief */
-.brief-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0; }
-.brief-calls { padding-right: var(--pad); }
-.brief-money { padding-left: 24px; border-left: 1px solid var(--rule); min-width: 0; }
+.brief-grid { display: grid; grid-template-columns: minmax(0, 5fr) 1px minmax(0, 7fr); column-gap: var(--pad); }
+.brief-divider { background: var(--rule); }
+.brief-money { min-width: 0; }
 .card-meta .id { font-size: 12px; }
 .calls { display: flex; flex-direction: column; }
 .call { padding: 16px 0; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; }
@@ -369,9 +369,8 @@ tr.fresh::after { content: ""; position: absolute; inset: 0; background: var(--m
 
 /* tablet and phone */
 @media (max-width: 1100px) {
-  .brief-grid { grid-template-columns: 1fr; }
-  .brief-calls { padding-right: 0; padding-bottom: var(--pad); }
-  .brief-money { padding-left: 0; padding-top: var(--pad); border-left: 0; border-top: 1px solid var(--rule); }
+  .brief-grid { grid-template-columns: 1fr; row-gap: var(--pad); }
+  .brief-divider { height: 1px; }
   .pair { grid-template-columns: 1fr; }
   .balances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bal:nth-child(3) { border-left: 0; }
