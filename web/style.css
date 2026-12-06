@@ -145,6 +145,9 @@ h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.
 .col-title { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
 .state-line { font-size: 14px; color: var(--muted); padding: 12px 0; }
 
+.banner { padding: 12px var(--pad); border: 1px solid var(--avoid-ink); border-radius: var(--radius-card); background: var(--avoid-bg); color: var(--avoid-ink); font-weight: 500; }
+.banner[hidden] { display: none; }
+
 /* balances */
 .balances { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; }
 .bal { padding: 16px var(--pad); display: flex; flex-direction: column; gap: 4px; min-width: 0; }

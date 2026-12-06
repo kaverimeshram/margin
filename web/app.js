@@ -24,7 +24,7 @@
   var state = {
     ledger: null, health: null, readAt: 0, error: null,
     pick: null, userPicked: false, filter: 'money', showAll: false,
-    briefSig: '', seenSeq: 0, firstPaint: true, tokens: {}, hot: null
+    briefSig: '', lastBriefId: '', seenSeq: 0, firstPaint: true, tokens: {}, hot: null
   }
 
   /* ---------- format ---------- */
@@ -143,7 +143,6 @@
       .then(function (j) {
         if (j && j.symbol) {
           state.tokens[id] = { symbol: j.symbol, name: j.name }
-          state.briefSig = ''
           if (state.ledger) renderAll()
         }
       })
@@ -234,7 +233,7 @@
       return
     }
 
-    var sig = [b.id, b.buys.length, b.sales.length, state.tokens[b.token] ? 1 : 0, state.health ? state.health.priceUsd : '', state.hot || ''].join(':')
+    var sig = [b.id, b.buys.length, b.sales.length, state.health ? state.health.priceUsd : '', state.hot || ''].join(':')
     var sale = b.sales[0]
     meta.textContent = ''
     meta.appendChild(document.createTextNode(tokenLabel(b.token) + ' '))
@@ -243,7 +242,8 @@
     meta.appendChild(document.createTextNode(' composed ' + ago(b.ts) + ', sold ' + b.sales.length + (b.sales.length === 1 ? ' time' : ' times')))
 
     if (sig === state.briefSig) return
-    var changedBrief = state.briefSig.split(':')[0] !== b.id
+    var changedBrief = state.lastBriefId !== b.id
+    state.lastBriefId = b.id
     state.briefSig = sig
     loadToken(b.token)
 
@@ -265,7 +265,7 @@
     }
 
     renderCalls(b, calls)
-    renderSpread(b, spread, changedBrief || !state.firstPaint)
+    renderSpread(b, spread, changedBrief)
     renderBasis(b, basis)
     renderTotals(b, totals)
   }
@@ -497,7 +497,7 @@
     svg.setAttribute('height', Ht)
     var mk = function (n, a) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); return e }
     var pts = dec.map(function (r) { return { t: new Date(r.ts).getTime(), v: r.e.priceUsd } })
-    if (!pts.length) { host.appendChild(svg); return }
+    if (!pts.length) { host.textContent = ''; var none = document.createElement('p'); none.className = 'state-line'; none.textContent = 'Price decisions appear here once the agent sets a price.'; host.appendChild(none); return }
     var t0 = pts[0].t
     var t1 = Math.max(Date.now(), pts[pts.length - 1].t + 60000)
     var vmax = Math.max(H.avgCostUsd, pts.reduce(function (m, p) { return Math.max(m, p.v) }, 0)) * 1.1
@@ -658,6 +658,9 @@
 
   /* ---------- status ---------- */
   function renderStatus() {
+    var bn = $('#read-error')
+    bn.hidden = !state.error
+    if (state.error) bn.textContent = 'The ledger read failed (' + state.error + '). Margin retries every 6 seconds' + (state.readAt ? ' and keeps showing the last good read.' : '.')
     var s = $('#read-stamp')
     var age = Date.now() - state.readAt
     s.classList.remove('is-stale', 'is-error')
