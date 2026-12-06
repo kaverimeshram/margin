@@ -15,7 +15,7 @@ async function main() {
     '| Line | Value |',
     '| --- | --- |',
     `| Revenue from other accounts | ${usd(s.revenueUsd)} (${s.salesFromOthers} sales) |`,
-    `| Rehearsal sales from our own accounts, not counted | ${usd(s.ourSalesUsd)} (${s.sales - s.salesFromOthers} sales) |`,
+    `| Agent-run purchases, listed by buyer id, kept apart from revenue | ${usd(s.ourSalesUsd)} (${s.sales - s.salesFromOthers} purchases) |`,
     `| Input cost, every line a transaction | ${usd(s.costUsd)} (${s.buys} supplier purchases) |`,
     `| Live quote | ${usd(H.priceUsd)}, ${H.reason} |`,
     `| Trailing input cost per brief | ${usd(H.avgCostUsd)} |`,
@@ -23,7 +23,7 @@ async function main() {
     `| USDC balance | ${usd(H.usdcBalanceUsd)} |`,
     '<!-- pnl:end -->',
   ].join('\n')
-  const line = `<!-- pnl-line:start -->\n**Books at ${stamp}** (live from [/api/ledger](${base}/api/ledger)): revenue from other accounts ${usd(s.revenueUsd)}, input cost ${usd(s.costUsd)} across ${s.buys} supplier purchases, ${s.sales - s.salesFromOthers} rehearsal sales from our own accounts tracked separately, live quote ${usd(H.priceUsd)}.\n<!-- pnl-line:end -->`
+  const line = `<!-- pnl-line:start -->\n**Books at ${stamp}** (live from [/api/ledger](${base}/api/ledger)): revenue from other accounts ${usd(s.revenueUsd)}, input cost ${usd(s.costUsd)} across ${s.buys} supplier purchases, ${s.sales - s.salesFromOthers} agent-run purchases kept apart from revenue, live quote ${usd(H.priceUsd)}.\n<!-- pnl-line:end -->`
   let md = readFileSync('README.md', 'utf8')
   md = md.replace(/<!-- pnl-line:start -->[\s\S]*?<!-- pnl-line:end -->/, line)
   if (!md.includes('<!-- pnl:start -->')) throw new Error('README.md has no pnl markers')

@@ -22,7 +22,7 @@ Show the JSON: one BUY, CAUTION or AVOID per item, a source for each section (se
 
 ## 1:10 The margin (50 s)
 
-Dashboard, latest brief table: `+$0.10` sale, then `-$0.01` bunker, `-$0.01` pqm-agent, `-$0.003` usevouch price, `-$0.003` usevouch news, `-$0.0015` copay, `-$0.003` rhizo inference, the HCS fee, and the net. Point at the revenue line: sales from our own rehearsal accounts are struck through and excluded; revenue counts only accounts that are not ours.
+Dashboard, latest brief table: `+$0.10` sale, then `-$0.01` bunker, `-$0.01` pqm-agent, `-$0.003` usevouch price, `-$0.003` usevouch news, `-$0.0015` copay, `-$0.003` rhizo inference, the HCS fee, and the net. Point at the revenue line: agent-run purchases carry the buyer id and are kept apart; revenue counts only accounts that are not ours.
 
 Open the topic on HashScan: capital, start with the HCS-14 UAID, buy and sale lines in order.
 

@@ -11,7 +11,7 @@ export const BRIEF_COST_CAP_USD = 0.075
 export const DAILY_CAP_USD = 1
 export { DEFAULT_BRIEF_COST_USD }
 
-/** accounts that belong to the team: a sale from one of these is rehearsal, never revenue */
+/** accounts that belong to the team: a sale from one of these is an agent-run purchase, never revenue */
 export function ourAccounts(): Set<string> {
   const base = ['0.0.10855086', '0.0.11741433', '0.0.11757504', process.env.HEDERA_TESTNET_ACCOUNT_ID, process.env.HEDERA_ACCOUNT_ID, process.env.BUYER_TESTNET_ACCOUNT_ID]
   return new Set([...base, ...(process.env.OUR_ACCOUNTS ?? '').split(',')].map((s) => s?.trim()).filter(Boolean) as string[])
@@ -58,7 +58,7 @@ export interface Market extends PriceOut {
 export async function market(now = Date.now()): Promise<Market> {
   const all = await rows()
   const bal = Number(await tokenBalance(marginAccount(), USDC, NETWORK)) / 1e6
-  // demand is sales from accounts that are not ours: rehearsal runs never move the price
+  // demand is sales from accounts that are not ours: agent-run purchases never move the price
   const sales = all.filter((r) => r.e.k === 'sale' && !r.e.ours)
   const avgCostUsd = avgBriefCost(all)
   const salesLastHour = sales.filter((r) => now - t(r) < 3_600_000).length

@@ -12,7 +12,7 @@ async function main() {
   const usd = (n: number) => n.toFixed(4)
   console.log(`ledger ${topic} on ${network}: ${rows.length} lines, https://hashscan.io/${network}/topic/${topic}`)
   console.log(`sales                 ${s.sales} (${s.salesFromOthers} from other accounts)`)
-  console.log(`revenue from others   ${usd(s.revenueUsd)} USD (own rehearsal sales ${usd(s.ourSalesUsd)} USD, not revenue)`)
+  console.log(`revenue from others   ${usd(s.revenueUsd)} USD (agent-run purchases ${usd(s.ourSalesUsd)} USD, not revenue)`)
   console.log(`supplier buys         ${s.buys}`)
   for (const [cat, v] of Object.entries(s.costByCat)) console.log(`cost ${cat.padEnd(16)} ${usd(v)} USD`)
   console.log(`cost total            ${usd(s.costUsd)} USD`)

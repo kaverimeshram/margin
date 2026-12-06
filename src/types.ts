@@ -6,7 +6,7 @@ export type CostCat = 'hcs' | 'inference' | 'probe' | 'gas' | 'supplier'
 
 /** One HCS ledger line. Keep each under 1000 bytes serialized. */
 export type Entry =
-  /** Rehearsal or owner funding moved into the Margin account. Never revenue. */
+  /** Test or owner funding moved into the Margin account. Never revenue. */
   | { k: 'capital'; source: string; hbar?: number; usdc?: number; tx: string; note: string }
   | { k: 'start'; account: string; uaid?: string; endpoint?: string; note?: string }
   /** One settled supplier purchase, mirror-confirmed before its answer is used. */

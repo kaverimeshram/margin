@@ -5,7 +5,7 @@ Built for ETHGlobal Agentic Markets, Hedera Most Profitable Agent track. Runs on
 Margin is an autonomous agent on Hedera that pays for its own inputs and sells one composed brief. It buys token risk, pool stress, price, news and cross-venue divergence from live x402 sellers, composes one Hedera DeFi risk brief with a BUY, CAUTION or AVOID call per item, and resells that brief to any buyer through a single paid endpoint. One composed brief is cached for ten minutes and sold to every buyer in that window, so each additional sale in the window costs only the HCS sale line, with no new supplier spend. The gap between the price Margin sets and the cost of its inputs is its margin, and every line of it is on an HCS ledger anyone can read.
 
 <!-- pnl-line:start -->
-**Books at 2026-12-06 12:13 UTC** (live from [/api/ledger](https://margin-x402.vercel.app/api/ledger)): revenue from other accounts $0.0000, input cost $0.1969 across 31 supplier purchases, 8 rehearsal sales from our own accounts tracked separately, live quote $0.0827.
+**Books at 2026-12-06 14:40 UTC** (live from [/api/ledger](https://margin-x402.vercel.app/api/ledger)): revenue from other accounts $0.0000, input cost $0.1969 across 31 supplier purchases, 8 agent-run purchases kept apart from revenue, live quote $0.0827.
 <!-- pnl-line:end -->
 
 - Live API: https://margin-x402.vercel.app/api/brief?token=0.0.429274
@@ -132,7 +132,7 @@ Margin sells the same composed brief many times and pays for it once.
 
   The five-input subtotal before sealcell is $0.030486. The live quote follows the trailing average of recent briefs, so it moves as the mix changes.
 - **Cache**: a brief per token is reused for ten minutes. Buyer two and every buyer after in that window cost Margin nothing, which is where the margin comes from.
-- **Sales** means sales from accounts that are not ours, in the pricing, in `/api/health` and in the ledger summary alike. **Revenue** counts only those sales. Rehearsal accounts and the seed account are listed in `src/state.ts`, their sales carry `ours: true`, and the ledger summary leaves them out of revenue. Seed HBAR is booked as `capital`, never as revenue.
+- **Sales** means sales from accounts that are not ours, in the pricing, in `/api/health` and in the ledger summary alike. **Revenue** counts only those sales. Buyer accounts the agent operates and the seed account are listed in `src/state.ts`; their purchases carry `ours: true`, show as agent-run purchases with the buyer id, and the ledger summary keeps them apart from revenue. Seed HBAR is booked as `capital`, never as revenue.
 - **Costs** are every supplier purchase, the inference, and the HCS fees, each with its transaction.
 
 `api/ledger.ts` computes revenue, cost and margin from the topic, and `npm run ledger:report` prints the same numbers from a terminal.
@@ -169,12 +169,12 @@ Deploy: `vercel deploy --prod` with the `HEDERA_TESTNET_*`, `LEDGER_TESTNET_TOPI
 ## Live books
 
 <!-- pnl:start -->
-Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 12:13 UTC.
+Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 14:40 UTC.
 
 | Line | Value |
 | --- | --- |
 | Revenue from other accounts | $0.0000 (0 sales) |
-| Rehearsal sales from our own accounts, not counted | $0.8653 (8 sales) |
+| Agent-run purchases, listed by buyer id, kept apart from revenue | $0.8653 (8 purchases) |
 | Input cost, every line a transaction | $0.1969 (31 supplier purchases) |
 | Live quote | $0.0827, 0 sales in 6h: 0.7x, floor cost x1.2 |
 | Trailing input cost per brief | $0.0394 |
@@ -198,9 +198,9 @@ Live run against the deployed API, one paid brief end to end (every transaction 
 | Sale line on the HCS ledger (seq 25) | | [mirror node message](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11759576/messages/25) |
 | Latest brief: Margin pays sealcell | $0.023 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796555865-328082896) |
 
-- The $0.10 buyer is 0.0.11759572, a separate account in the our-accounts list in `src/state.ts`; 0.0.10855086 funded it and the seed capital. Its sale is booked as rehearsal, not revenue.
+- The $0.10 buyer is 0.0.11759572, a separate account in the our-accounts list in `src/state.ts`; 0.0.10855086 funded it and the seed capital. Its purchase is an agent-run purchase, listed by buyer id and kept apart from revenue.
 - Agent account created and funded: [HashScan](https://hashscan.io/testnet/transaction/0.0.10855086-1796546715-715341379)
-- Rehearsal USDC capital moved in: [HashScan](https://hashscan.io/testnet/transaction/0.0.11759572-1796547697-478997194)
+- Test USDC moved in as capital: [HashScan](https://hashscan.io/testnet/transaction/0.0.11759572-1796547697-478997194)
 - Ledger topic 0.0.11759576: decoded at [/api/ledger](https://margin-x402.vercel.app/api/ledger), raw on the [mirror node](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11759576/messages), also on [HashScan](https://hashscan.io/testnet/topic/0.0.11759576)
 - Bazaar listing: the Blocky402 [discovery list](https://api.testnet.blocky402.com/discovery/resources?limit=100) carries the Margin resource with payTo 0.0.11759570.
 
