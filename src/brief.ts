@@ -110,7 +110,17 @@ async function compose(token: string, led: LedgerWriter): Promise<BriefDoc> {
   const data: Record<string, any> = { token }
   const settled = await Promise.allSettled(
     plan.map(async (s) => {
-      const r = await buy(s.url(token), { method: s.method, maxUsd: s.maxUsd, hbarMax: s.hbarMax })
+      let r
+      try {
+        r = await buy(s.url(token), { method: s.method, body: s.body?.(token), maxUsd: s.maxUsd, hbarMax: s.hbarMax })
+      } catch (e: any) {
+        // a payment that left the account but could not be confirmed is still a cost on the ledger; it is never re-signed
+        if (e?.result?.paymentTxId) {
+          spend(e.result.usd ?? 0)
+          await led.append({ k: 'cost', cat: 'supplier', usd: e.result.usd ?? 0, tx: e.result.paymentTxId, note: `${id} ${s.id} paid, unconfirmed` })
+        }
+        throw e
+      }
       spend(r.usd)
       await led.append({ k: 'buy', supplier: s.id, payTo: r.payTo, usd: r.usd, asset: r.asset, tx: r.paymentTxId, hashscan: r.hashscanUrl, brief: id })
       buys.push({ supplier: s.id, payTo: r.payTo, usd: r.usd, tx: r.paymentTxId, hashscan: r.hashscanUrl })

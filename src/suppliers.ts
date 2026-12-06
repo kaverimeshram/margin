@@ -13,7 +13,7 @@ export interface Supplier<T = any> {
   section: string
   url: (token: string) => string
   method?: 'GET' | 'POST'
-  body?: (parts: unknown) => string
+  body?: (token: string) => string
   maxUsd: number
   /** tinybar cap when the seller also quotes HBAR, used only when USDC is short */
   hbarMax?: bigint
@@ -73,6 +73,21 @@ const ALL: Supplier[] = [
       const bps = Number(first?.divergenceBps)
       if (!isFinite(bps)) throw new Error(`seller returned no divergence: ${JSON.stringify(b).slice(0, 200)}`)
       return { bps, confidence: first?.confidence ?? null, pair: first?.pair ?? 'ETH/USD' }
+    },
+  },
+  {
+    id: 'sealcell',
+    nets: ['testnet'],
+    section: 'oracles',
+    url: () => 'https://copay-testnet.akuti.xyz/v1/r/sealcell-hedera-defi-snapshot',
+    method: 'POST',
+    body: () => '{}',
+    maxUsd: 0.026,
+    parse: (b) => {
+      const f = obj(b)?.facts
+      const gap = Number(f?.oracleGap?.bps)
+      if (!isFinite(gap)) throw new Error(`seller returned no oracle gap: ${JSON.stringify(b).slice(0, 200)}`)
+      return { oracleGapBps: gap, chainlinkUsd: Number(f.chainlinkHbarUsd?.usd), chainlinkAgeSec: Number(f.chainlinkHbarUsd?.ageSeconds), supraUsd: Number(f.supraHbarUsd?.usd), v1v2GapBps: Number(f.v1VsV2?.gapBps) }
     },
   },
 ]

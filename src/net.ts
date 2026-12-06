@@ -13,5 +13,5 @@ export const UAID_ENV = main ? 'AGENT_UAID' : 'AGENT_TESTNET_UAID'
 export const TOPIC_ENV = main ? 'LEDGER_TOPIC_ID' : 'LEDGER_TESTNET_TOPIC_ID'
 export const DEFAULT_TOKEN = USDC
 /** list price of one brief's inputs, before any history exists */
-export const DEFAULT_BRIEF_COST_USD = main ? 0.009 : 0.0305
+export const DEFAULT_BRIEF_COST_USD = main ? 0.009 : 0.0535
 export const marginAccount = () => need(PREFIX + 'ACCOUNT_ID')

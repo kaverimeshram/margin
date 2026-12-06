@@ -43,6 +43,12 @@ export function agentCard(origin: string) {
   const p = ucpProfile(origin)
   return {
     name: 'Margin',
+    version: '1.0.0',
+    provider: { organization: 'Margin', url: origin },
+    capabilities: { streaming: false, pushNotifications: false },
+    defaultInputModes: ['text'],
+    defaultOutputModes: ['application/json'],
+    authentication: [{ schemes: ['x402'] }],
     description: 'Composes a Hedera DeFi risk brief from live x402 sellers and resells it cached at a margin. Every purchase and sale is on an HCS ledger.',
     uaid: p.agent.uaid,
     url: origin,

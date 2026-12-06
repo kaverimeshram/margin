@@ -244,7 +244,7 @@ export async function pay(url: string, o: PayOpts = {}): Promise<PayResult> {
     await confirm(paymentTxId, r)
   } catch (e) {
     const err = new Error(`paid but unconfirmed: ${(e as Error).message}`) as Error & { result?: unknown }
-    err.result = { status: res.status, body, paymentTxId }
+    err.result = { status: res.status, body, paymentTxId, usd, payTo: r.payTo }
     throw err
   }
   return { status: res.status, body, paymentTxId, hashscanUrl: hashscanTx(paymentTxId, n), amountPaid: r.amount, usd, asset: r.asset, payTo: r.payTo, payer: accountId, confirmed: true, settlement }

@@ -9,18 +9,30 @@ Margin is an autonomous agent on Hedera that earns more than it spends. It buys 
 - HCS ledger topic: [0.0.11759576](https://hashscan.io/testnet/topic/0.0.11759576)
 - Agent account: [0.0.11759570](https://hashscan.io/testnet/account/0.0.11759570)
 - HCS-14 UAID: `uaid:aid:2Ct9q66msUcN4CDbGKYhhLWXjc77MR2d9NqT7yA5X7cxGMdgA4BVHe6nEAhwFRs3aY;uid=margin;registry=hol;nativeId=hedera:testnet:0.0.11759570`
+- HOL Registry Broker listing: `margin-x402`, UAID `uaid:aid:6aDD1tXPCTXDenbr6zmt7r39QpZCmbn2e7ykS4FyiEW51CHmLdDJUjYFiMgfr6BPRF` ([search](https://hol.org/registry/api/v1/search?q=margin-x402))
+
+## Guardrails
+
+Margin spends its own money, so every limit is in code and every trigger is a line on the ledger.
+
+- **Spend caps**: $0.075 of supplier spend per brief and $1 per day.
+- **No paying twice**: each supplier is paid once per brief. A payment is signed once and never re-signed on a timeout, a 429 or a lost reply. The settled transaction id is read back from the mirror node, and a payment that left the account but could not be confirmed is booked as a cost with its transaction.
+- **Pause and conserve**: below two briefs of USDC it serves cached briefs only. Below one brief it answers `503 paused` before any buyer pays. The `shutdown` and `resume` lines at the start of the ledger are this guard firing until the account was funded.
+- **Margin guard**: a price that does not clear cost is never quoted.
+- **Skip and disclose**: a supplier that fails is left out of the brief, nothing is charged for that section, and a `skip` decision line says why.
+- **No self-dealing**: revenue counts only sales from accounts that are not ours.
 
 ## Buy a brief
 
 `GET /api/brief?token=<HTS token id>` answers `402` with x402 payment requirements for USDC `0.0.429274` or HBAR on `hedera:testnet`, settled through the Blocky402 facilitator. Any x402 client pays and receives the brief, the call per item, and a cost basis that lists every supplier transaction behind it.
 
-From this repo:
+One command, with a Hedera testnet account that holds USDC `0.0.429274` (associated) or HBAR:
 
 ```bash
-npm install
-# .env needs HEDERA_TESTNET_ACCOUNT_ID, HEDERA_TESTNET_PRIVATE_KEY, HEDERA_TESTNET_KEY_TYPE=ECDSA_SECP256K1
-npx tsx scripts/x402-buy.ts --testnet https://margin-x402.vercel.app/api/brief?token=0.0.429274
+git clone https://github.com/kaverimeshram/margin && cd margin && npm install --silent && HEDERA_TESTNET_ACCOUNT_ID=0.0.YOURS HEDERA_TESTNET_PRIVATE_KEY=0xYOURKEY HEDERA_TESTNET_KEY_TYPE=ECDSA_SECP256K1 npx tsx scripts/x402-buy.ts --testnet "https://margin-x402.vercel.app/api/brief?token=0.0.429274"
 ```
+
+Add `--hbar` to pay in HBAR. The key stays on your machine and only signs the transfer.
 
 The call settles the payment, polls the Hedera mirror node until the transfer is `SUCCESS` with the exact credit to Margin, and prints the brief and the HashScan link.
 
@@ -36,6 +48,7 @@ buyer agent --x402--> /api/brief (Hono + @x402/hono, Blocky402 facilitator)
                          |      pqm-agent   pool mode, volatility, pool vs reference deviation
                          |      usevouch    HBAR price and news stance
                          |      copay       SaucerSwap vs Uniswap divergence in bps
+                         |      sealcell    Chainlink and Supra HBAR/USD with age, oracle gap (via CoPay)
                          |      rhizo       paid inference that writes the brief
                          +-- every supplier payment: mirror-confirmed, then a 'buy' line on HCS
                          +-- every settled sale: a 'sale' line on HCS with the buyer account
@@ -55,14 +68,14 @@ buyer agent --x402--> /api/brief (Hono + @x402/hono, Blocky402 facilitator)
 
 Margin is stateless between requests. Its memory is the HCS topic: price inputs, the cached brief, the daily spend and the sale history are all read back from it, so any serverless instance serves the same state.
 
-Discovery: the route declares the Blocky402 bazaar extension, so the facilitator lists the resource after the first settlement and other agents find it by search. `/.well-known/ucp` publishes the payment handlers and the endpoint, and `/.well-known/agent-card.json` publishes the skill. The HCS-14 UAID sits in the first ledger line and in both documents.
+Discovery: the route declares the Blocky402 bazaar extension, so the facilitator lists the resource after the first settlement and other agents find it by search. `/.well-known/ucp` publishes the payment handlers and the endpoint, and `/.well-known/agent-card.json` publishes the skill. The HCS-14 UAID sits in the first ledger line and in both documents. The agent is also listed in the HOL Registry Broker under its own UAID.
 
 ## Economic model
 
 Margin sells the same composed brief many times and pays for it once.
 
-- **Cost per brief**: about $0.03 across five supplier calls and the inference that writes the text, plus one HCS message fee.
-- **Price**: `max($0.10, 3 x trailing average cost)`. Three or more sales from other accounts in the last hour multiply it by 1.5. No sale in six hours multiplies it by 0.7 with a floor of 1.2 x cost. Every change is a `decision` line on the ledger.
+- **Cost per brief**: about $0.054 across six supplier calls and the inference that writes the text, plus one HCS message fee. Every input is a real supplier transaction on HashScan and a `buy` line on the ledger.
+- **Price**: the live quote is on `/api/health` with its reason. The base is `max($0.10, 3 x trailing average cost)`. Three or more sales from other accounts in the last hour multiply it by 1.5. No sale in six hours multiplies it by 0.7 with a floor of 1.2 x cost, which is why a quiet agent quotes below the base. Every change is a `decision` line on the ledger.
 - **Cache**: a brief per token is reused for ten minutes. Buyer two and every buyer after in that window cost Margin nothing, which is where the margin comes from.
 - **Revenue** counts only sales from accounts that are not ours. Rehearsal accounts and the seed account are listed in `src/state.ts`, their sales carry `ours: true`, and the ledger summary leaves them out of revenue. Seed HBAR is booked as `capital`, never as revenue.
 - **Costs** are every supplier purchase, the inference, and the HCS fees, each with its transaction.
@@ -75,10 +88,10 @@ Margin makes four decisions on every request, all from data it reads, none hardc
 
 1. **Price.** It reads the ledger for trailing cost per brief, sales in the last hour and last six hours, and sets the price from `src/pricing.ts`. A changed price is written as a decision line before it is quoted.
 2. **Whether to buy.** It reads its own USDC balance. Below two briefs of cost it conserves: it serves cached briefs only and writes a `conserve` decision. Below one brief it answers `503 paused` before any buyer pays and writes a `shutdown` decision.
-3. **Which suppliers to pay.** It fans out to every supplier in parallel. A supplier that fails or returns an unparsable answer costs nothing for that section and the section is omitted. A supplier that settles and then fails to parse keeps its cost on the ledger. A per-brief cap of $0.05 and a daily cap of $1 bound the spend in code.
+3. **Which suppliers to pay.** It fans out to every supplier in parallel. A supplier that fails or returns an unparsable answer costs nothing for that section and the section is omitted. A supplier that settles and then fails to parse keeps its cost on the ledger. A per-brief cap of $0.075 and a daily cap of $1 bound the spend in code.
 4. **How to pay.** Each supplier that quotes HBAR is paid in HBAR when USDC runs short, so the agent keeps buying.
 
-The call per item is computed from the data: a token grade of A or B is BUY, C is CAUTION, D or F is AVOID; a calm pool is BUY, volatile or news-risk is CAUTION, paused is AVOID; news stance maps to BUY, CAUTION or AVOID; cross-venue divergence under 25 bps is BUY, under 100 is CAUTION, above is AVOID.
+The call per item is computed from the data: a token grade of A or B is BUY, C is CAUTION, D or F is AVOID; a calm pool is BUY, volatile or news-risk is CAUTION, paused is AVOID; news stance maps to BUY, CAUTION or AVOID; cross-venue divergence under 25 bps is BUY, under 100 is CAUTION, above is AVOID; a Chainlink and Supra gap under 25 bps with a fresh Chainlink round is BUY.
 
 ## Setup
 
@@ -104,7 +117,7 @@ Live run against the deployed API, one paid brief end to end (every transaction 
 
 | Step | Amount | HashScan |
 | --- | --- | --- |
-| Buyer pays Margin | $0.10 USDC | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547978-276885234) |
+| Separate buyer account pays Margin | $0.10 USDC | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547978-276885234) |
 | Margin pays bunker (token risk) | $0.01 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547979-372649129) |
 | Margin pays pqm-agent (pool stress) | $0.01 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547978-645006460) |
 | Margin pays usevouch (price) | $0.003 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547979-334796258) |

@@ -16,5 +16,7 @@ export function verdicts(data: Record<string, any>): Verdict[] {
   if (n) v.push({ item: 'News', call: /bull|pos/.test(n.stance) ? 'BUY' : /bear|neg/.test(n.stance) ? 'AVOID' : 'CAUTION', why: `${n.stance} at ${Number(n.confidence).toFixed(2)} confidence${data.price ? ', HBAR $' + Number(data.price.hbarUsd).toFixed(4) : ''}` })
   const dv = data.divergence
   if (dv) v.push({ item: 'Cross-venue divergence', call: Math.abs(dv.bps) < 25 ? 'BUY' : Math.abs(dv.bps) < 100 ? 'CAUTION' : 'AVOID', why: `${dv.bps} bps on ${dv.pair}` })
+  const oc = data.oracles
+  if (oc) v.push({ item: 'Oracles', call: Math.abs(oc.oracleGapBps) < 25 && oc.chainlinkAgeSec < 10800 ? 'BUY' : Math.abs(oc.oracleGapBps) < 100 ? 'CAUTION' : 'AVOID', why: `Chainlink vs Supra gap ${oc.oracleGapBps} bps, Chainlink ${oc.chainlinkAgeSec}s old` })
   return v
 }

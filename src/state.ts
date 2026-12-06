@@ -7,7 +7,7 @@ import { decide, type PriceOut } from './pricing'
 
 export { NETWORK }
 export const BRIEF_TTL_MS = 10 * 60_000
-export const BRIEF_COST_CAP_USD = 0.05
+export const BRIEF_COST_CAP_USD = 0.075
 export const DAILY_CAP_USD = 1
 export { DEFAULT_BRIEF_COST_USD }
 

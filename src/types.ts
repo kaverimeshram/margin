@@ -2,7 +2,7 @@
 // Ask the lead for a change instead of redefining a type locally.
 export type Network = 'mainnet' | 'testnet'
 
-export type CostCat = 'hcs' | 'inference' | 'probe' | 'gas'
+export type CostCat = 'hcs' | 'inference' | 'probe' | 'gas' | 'supplier'
 
 /** One HCS ledger line. Keep each under 1000 bytes serialized. */
 export type Entry =
