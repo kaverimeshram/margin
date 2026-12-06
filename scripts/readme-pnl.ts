@@ -22,7 +22,9 @@ async function main() {
     `| USDC balance | ${usd(H.usdcBalanceUsd)} |`,
     '<!-- pnl:end -->',
   ].join('\n')
-  const md = readFileSync('README.md', 'utf8')
+  const line = `<!-- pnl-line:start -->\n**Books at ${stamp}** (live from [/api/ledger](${base}/api/ledger)): revenue from other accounts ${usd(s.revenueUsd)}, input cost ${usd(s.costUsd)} across ${s.buys} supplier purchases, ${s.sales - s.salesFromOthers} rehearsal sales from our own accounts tracked separately, live quote ${usd(H.priceUsd)}.\n<!-- pnl-line:end -->`
+  let md = readFileSync('README.md', 'utf8')
+  md = md.replace(/<!-- pnl-line:start -->[\s\S]*?<!-- pnl-line:end -->/, line)
   if (!md.includes('<!-- pnl:start -->')) throw new Error('README.md has no pnl markers')
   writeFileSync('README.md', md.replace(/<!-- pnl:start -->[\s\S]*?<!-- pnl:end -->/, block))
   console.log(block)
