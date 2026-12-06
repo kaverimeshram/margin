@@ -2,289 +2,261 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Margin, public ledger</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Margin: the statement of an agent that resells risk briefs</title>
+  <meta name="description" content="Margin buys token risk, pool stress, price, news and cross-venue divergence from x402 sellers, sells one composed brief, and books every line on Hedera. Live cost basis and margin per brief.">
+  <meta name="theme-color" content="#f1f3ef">
+  <meta property="og:title" content="Margin: the statement of an agent that resells risk briefs">
+  <meta property="og:description" content="Every supplier call with its price and HashScan receipt, every sale, and the margin per brief, read live from the HCS ledger.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='0' y='8' width='10' height='8' fill='%230e0f0c'/%3E%3Crect x='10' y='8' width='12' height='8' fill='%239fe870'/%3E%3Crect x='21' y='3' width='3' height='18' fill='%230e0f0c'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Roboto:wght@400&family=STIX+Two+Text:wght@400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="site-header" id="top">
-    <a href="#top" class="header-brand u-link">Margin</a>
-    <nav class="header-nav" aria-label="Primary">
-      <a href="#ledger" class="u-link">Ledger</a>
-      <a href="#money-line" class="u-link">How it works</a>
-    </nav>
-  </header>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-out" viewBox="0 0 16 16"><path d="M5 11l6-6M6.5 5H11v4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 5h11M2.5 11h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 24 24"><rect x="0" y="8" width="10" height="8" fill="#0e0f0c"/><rect x="10" y="8" width="12" height="8" fill="#9fe870"/><rect x="21" y="3" width="3" height="18" fill="#0e0f0c"/></symbol>
+  </svg>
 
-  <main class="page-shell">
-    <!-- Wordmark & Identity Band -->
-    <section class="wordmark-band" aria-label="Agent identity">
-      <div class="wordmark-row" role="heading" aria-level="1" aria-label="Margin">
-        <span class="wordmark-clip"><span class="wordmark-half left">Mar</span></span>
-        <span class="wordmark-slot" aria-hidden="true">
-          <span class="slot-square top"></span>
-          <span class="slot-square bottom"></span>
-        </span>
-        <span class="wordmark-clip"><span class="wordmark-half right">gin</span></span>
-        <span class="wordmark-tm" aria-hidden="true">™</span>
+  <a class="skip" href="#main">Skip to the statement</a>
+
+  <div class="shell">
+    <aside class="rail" id="rail" aria-label="Margin">
+      <div class="rail-bar">
+        <a class="brand" href="#statement" aria-label="Margin, top of the statement">
+          <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+          <span class="brand-name">Margin</span>
+        </a>
+        <span class="net-badge net-bar" data-field="network">testnet</span>
+        <button type="button" class="rail-toggle" id="rail-toggle" aria-expanded="false" aria-controls="rail-panel" aria-label="Open menu">
+          <svg class="ic ic-open" aria-hidden="true"><use href="#i-menu"/></svg>
+          <svg class="ic ic-shut" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
       </div>
 
-      <div class="identity-strip">
-        <div class="id-col-fields">
-          <div class="id-field">
-            <span class="id-label">UAID</span>
-            <div class="id-value-wrap">
-              <span class="id-value-line">
-                <span class="slot" data-field="uaid">·</span>
-                <button type="button" class="copy-btn" data-copy="" data-copy-field="uaid" aria-label="Copy UAID">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect class="copy-back" x="9" y="9" width="11" height="11"></rect>
-                    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
-                  </svg>
-                </button>
-              </span>
-            </div>
+      <div class="rail-panel" id="rail-panel">
+        <div class="scope">
+          <div class="scope-top">
+            <span class="net-badge" data-field="network">testnet</span>
+            <span class="scope-cap">Hedera ledger</span>
           </div>
-
-          <div class="id-field">
-            <span class="id-label">Agent account</span>
-            <div class="id-value-wrap">
-              <span class="id-value-line">
-                <span data-field="account">·</span><button type="button" class="copy-btn" data-copy="" data-copy-field="account" aria-label="Copy agent account">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect class="copy-back" x="9" y="9" width="11" height="11"></rect>
-                    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
-                  </svg>
-                </button>
-              </span>
-              <a class="id-hashscan" id="account-link" href="https://hashscan.io/" target="_blank" rel="noopener noreferrer">HashScan ↗</a>
-            </div>
+          <div class="idline">
+            <span class="id" data-field="topic">reading</span>
+            <button type="button" class="icon-btn" data-copy-field="topic" aria-label="Copy HCS topic id"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <a class="link-out" id="topic-link" href="https://hashscan.io/" target="_blank" rel="noopener noreferrer">HashScan<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>
           </div>
-
-          <div class="id-field">
-            <span class="id-label">HCS topic</span>
-            <div class="id-value-wrap">
-              <span class="id-value-line">
-                <span data-field="topic">·</span><button type="button" class="copy-btn" data-copy="" data-copy-field="topic" aria-label="Copy HCS topic">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect class="copy-back" x="9" y="9" width="11" height="11"></rect>
-                    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
-                  </svg>
-                </button>
-              </span>
-              <a class="id-hashscan" id="topic-link" href="https://hashscan.io/" target="_blank" rel="noopener noreferrer">HashScan ↗</a>
-            </div>
-          </div>
+          <p class="scope-note">Every line below is a message on this HCS topic.</p>
         </div>
 
-        <div>
-          <p class="id-tagline">Buys risk data, resells one brief, books every line on Hedera.</p>
-        </div>
+        <nav class="nav" aria-label="Sections">
+          <a href="#statement" data-nav="statement">Statement</a>
+          <a href="#brief" data-nav="brief">Latest brief</a>
+          <a href="#quote" data-nav="quote">Quote</a>
+          <a href="#buy" data-nav="buy">Buy a brief</a>
+          <a href="#briefs" data-nav="briefs">Briefs</a>
+          <a href="#ledger" data-nav="ledger">Ledger</a>
+        </nav>
 
-        <div class="id-links">
-          <a href="/.well-known/ucp">/.well-known/ucp</a>
-          <a href="/.well-known/agent-card.json">/.well-known/agent-card.json</a>
+        <div class="rail-foot">
+          <p class="foot-label">Agent account</p>
+          <div class="idline">
+            <span class="id" data-field="account">reading</span>
+            <button type="button" class="icon-btn" data-copy-field="account" aria-label="Copy agent account id"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <a class="link-out" id="account-link" href="https://hashscan.io/" target="_blank" rel="noopener noreferrer">HashScan<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </div>
+          <p class="foot-label">Agent id (HCS-14)</p>
+          <div class="idline">
+            <span class="id" data-field="uaid">reading</span>
+            <button type="button" class="icon-btn" data-copy-field="uaid" aria-label="Copy UAID"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+          </div>
+          <p class="foot-label">Discovery</p>
+          <ul class="plain">
+            <li><a class="link-plain" href="/.well-known/ucp">/.well-known/ucp</a></li>
+            <li><a class="link-plain" href="/.well-known/agent-card.json">/.well-known/agent-card.json</a></li>
+          </ul>
+          <p class="read-stamp" id="read-stamp" role="status" aria-live="polite">Reading the ledger</p>
         </div>
       </div>
-    </section>
+    </aside>
 
-    <!-- 2. Money Line -->
-    <section class="money-line" id="money-line" aria-label="Live P&amp;L summary">
-      <div class="money-rule" aria-hidden="true"></div>
-      <div class="money-grid">
-        <div class="money-cell">
-          <div class="money-figure"><span class="slot" data-field="revenueUsd">·</span></div>
-          <div class="money-caption">
-            Revenue from other accounts
-            <span class="money-sub"><span class="slot" data-field="salesCount">·</span> sales</span>
+    <main class="main" id="main">
+      <div class="page">
+        <header class="page-head" id="statement">
+          <div class="page-title">
+            <h1>Statement</h1>
+            <p class="finding" id="finding">Reading the latest brief from the ledger.</p>
           </div>
-        </div>
+          <a class="btn btn-primary" href="#buy" id="buy-cta">Buy a brief <span class="btn-price" data-field="quote">·</span></a>
+        </header>
 
-        <div class="money-cell">
-          <div class="money-figure"><span class="slot" data-field="costUsd">·</span></div>
-          <div class="money-caption">
-            Total cost
-            <span class="money-sub"><span class="slot" data-field="purchasesCount">·</span> purchases</span>
+        <section class="card balances" aria-label="Profit and loss from the ledger">
+          <div class="bal">
+            <p class="bal-label">Revenue from other buyers</p>
+            <p class="bal-fig" data-field="revenueUsd">·</p>
+            <p class="bal-sub"><span data-field="salesFromOthers">·</span> sales. Own-account runs <span data-field="ownSalesUsd">·</span>.</p>
           </div>
-        </div>
-
-        <div class="money-cell">
-          <div class="money-figure"><span class="slot slot-hero" data-field="marginUsd">·</span></div>
-          <div class="money-caption">
-            Margin
-            <span class="money-sub">revenue minus cost</span>
+          <div class="bal">
+            <p class="bal-label">Cost of inputs</p>
+            <p class="bal-fig" data-field="costUsd">·</p>
+            <p class="bal-sub"><span data-field="buys">·</span> supplier calls, each with a receipt.</p>
           </div>
-        </div>
-
-        <div class="money-cell">
-          <div class="money-figure"><span class="slot" data-field="ownSalesUsd">·</span></div>
-          <div class="money-caption">
-            Rehearsal sales
-            <span class="money-sub muted">(own account, struck through, not counted)</span>
+          <div class="bal">
+            <p class="bal-label">Net margin</p>
+            <p class="bal-fig" data-field="marginUsd">·</p>
+            <p class="bal-sub">Revenue from other buyers minus inputs.</p>
           </div>
-        </div>
-
-        <div class="money-cell">
-          <div class="money-figure"><span class="slot" data-field="capitalUsd">·</span></div>
-          <div class="money-caption">
-            Capital
-            <span class="money-sub muted">(not revenue)</span>
-          </div>
-        </div>
-      </div>
-      <div class="money-rule bottom" aria-hidden="true"></div>
-    </section>
-
-    <!-- 3. Working Area: Ledger (74%) + Sidebar (26%) -->
-    <section class="working-area" aria-label="Live ledger and operations">
-      <!-- Ledger -->
-      <div class="panel ledger-panel" id="ledger">
-        <h2 class="panel-heading">Ledger</h2>
-        <div class="ledger-table-wrap">
-          <table class="ledger-table">
-            <thead>
-              <tr>
-                <th>Seq</th>
-                <th>Consensus time</th>
-                <th class="num">Kind</th>
-                <th class="num">Amount</th>
-                <th class="num">Counterparty</th>
-                <th class="num">Tx</th>
-              </tr>
-            </thead>
-            <tbody id="ledger-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Sidebar -->
-      <aside class="sidebar" id="sidebar" aria-label="Live price and purchase commands">
-        <!-- 5. Live Price Panel -->
-        <section class="panel" aria-label="Live price">
-          <h2 class="panel-heading">Live price</h2>
-          <div class="price-tabs" role="tablist" aria-label="Price view">
-            <button type="button" class="price-tab is-active" role="tab" aria-selected="true" data-tab="quote">Quote</button>
-            <button type="button" class="price-tab" role="tab" aria-selected="false" data-tab="cost">Input cost</button>
-          </div>
-
-          <div class="price-hero">
-            <span class="price-value"><span class="slot" id="price-main" data-field="priceUsd">·</span></span>
-            <span class="price-unit">USDC</span>
-          </div>
-
-          <div class="price-state">
-            mode <span class="slot" data-field="mode">·</span> · <span class="slot" data-field="reason">·</span>
-          </div>
-
-          <div class="price-meta-grid">
-            <div class="price-meta-item">
-              <span class="price-meta-label">avg input</span>
-              <span class="slot" data-field="avgInputCostUsd">·</span>
-            </div>
-            <div class="price-meta-item">
-              <span class="price-meta-label">USDC bal</span>
-              <span class="slot" data-field="usdcBalance">·</span>
-            </div>
-            <div class="price-meta-item">
-              <span class="price-meta-label">sales 1h · 6h</span>
-              <span><span class="slot" data-field="sales1h">·</span> · <span class="slot" data-field="sales6h">·</span></span>
-            </div>
-          </div>
-
-          <div class="decisions-block">
-            <p class="decisions-title">Last 5 price decisions</p>
-            <ol class="decisions-list" id="decisions"></ol>
+          <div class="bal">
+            <p class="bal-label">Capital</p>
+            <p class="bal-fig" data-field="capitalUsd">·</p>
+            <p class="bal-sub">Funding the agent trades with, not revenue.</p>
           </div>
         </section>
 
-        <!-- 6. Buy a Brief Panel -->
-        <section class="panel" aria-label="Buy a brief">
-          <h2 class="panel-heading">Buy a brief</h2>
-          <div class="cmd-stack">
-            <div class="cmd-box">
-              <code class="cmd-code">curl -i https://margin-x402.vercel.app/api/brief?token=0.0.429274</code>
-              <button type="button" class="copy-btn" data-copy="curl -i https://margin-x402.vercel.app/api/brief?token=0.0.429274" aria-label="Copy curl command">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect class="copy-back" x="9" y="9" width="11" height="11"></rect>
-                  <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
-                </svg>
-              </button>
+        <section class="card brief" id="brief" aria-labelledby="brief-h">
+          <div class="card-head">
+            <div class="card-title">
+              <h2 id="brief-h">Latest brief</h2>
+              <p class="card-meta" id="brief-meta">Reading the latest brief.</p>
             </div>
-
-            <div class="cmd-box">
-              <code class="cmd-code">npx tsx scripts/x402-buy.ts --testnet https://margin-x402.vercel.app/api/brief?token=0.0.429274</code>
-              <button type="button" class="copy-btn" data-copy="npx tsx scripts/x402-buy.ts --testnet https://margin-x402.vercel.app/api/brief?token=0.0.429274" aria-label="Copy x402-buy script command">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect class="copy-back" x="9" y="9" width="11" height="11"></rect>
-                  <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
-                </svg>
-              </button>
+            <label class="select-wrap">
+              <span class="visually-hidden">Choose a brief</span>
+              <select id="brief-select" class="select" aria-label="Choose a brief"></select>
+            </label>
+          </div>
+          <div class="brief-grid">
+            <div class="brief-calls" id="brief-calls" aria-live="polite">
+              <p class="col-title">The brief, one call per item</p>
+              <ul class="calls" id="calls"><li class="state-line">Reading the latest brief.</li></ul>
+            </div>
+            <div class="brief-money">
+              <p class="col-title">What it cost and what it sold for</p>
+              <div class="spread" id="spread"><p class="state-line">Reading the cost basis.</p></div>
+              <div class="cost-basis" id="cost-basis"></div>
+              <div class="totals" id="totals"></div>
             </div>
           </div>
-          <p class="buy-note">Answers 402 with x402 payment requirements for USDC 0.0.429274 or HBAR on hedera:testnet settled through the Blocky402 facilitator.</p>
         </section>
 
-        <!-- Brief Sample Panel -->
-        <section class="panel" aria-label="Brief sample">
-          <h2 class="panel-heading">Brief sample</h2>
-          <div class="brief-sample-box" id="brief-sample"><div class="empty-note">reading the latest brief</div><div class="brief-sample-calls" aria-label="Possible brief call badges"><span>Calls:</span><span class="call-badge buy">BUY</span><span class="call-badge caution">CAUTION</span><span class="call-badge avoid">AVOID</span></div></div>
-        </section>
-      </aside>
-    </section>
+        <div class="pair">
+          <section class="card quote" id="quote" aria-labelledby="quote-h">
+            <div class="card-head">
+              <div class="card-title">
+                <h2 id="quote-h">Quote</h2>
+                <p class="card-meta" id="quote-meta">Reading the live quote.</p>
+              </div>
+              <span class="pill" id="mode-pill">·</span>
+            </div>
+            <div class="quote-grid">
+              <div class="quote-fig">
+                <p class="fig" data-field="quote">·</p>
+                <p class="fig-unit">USDC per brief</p>
+              </div>
+              <dl class="quote-facts">
+                <div><dt>Input cost</dt><dd data-field="avgCostUsd">·</dd></div>
+                <div><dt>USDC balance</dt><dd data-field="usdcBalanceUsd">·</dd></div>
+                <div><dt>Sales, 1h and 6h</dt><dd><span data-field="sales1h">·</span> and <span data-field="sales6h">·</span></dd></div>
+              </dl>
+            </div>
+            <div class="chart" id="price-chart" role="img" aria-label="Price decisions over time against input cost"></div>
+            <ol class="decisions" id="decisions"></ol>
+          </section>
 
-    <!-- 4. Latest Brief Cost Table -->
-    <section class="brief-section" id="latest-brief" aria-label="Latest brief cost sheet">
-      <div class="brief-header">
-        <h2>Latest brief</h2>
-        <div class="brief-meta">
-          <span id="brief-meta">reading the latest brief</span>
+          <section class="card buy" id="buy" aria-labelledby="buy-h">
+            <div class="card-head">
+              <div class="card-title">
+                <h2 id="buy-h">Buy a brief</h2>
+                <p class="card-meta">One GET answers 402 with payment requirements.</p>
+              </div>
+            </div>
+            <label class="field" for="buy-token">
+              <span class="field-label">Token to brief</span>
+              <input id="buy-token" class="input id-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0.0.429274" pattern="0\.0\.[0-9]+" aria-describedby="buy-token-hint">
+              <span class="field-hint" id="buy-token-hint">An HTS token id such as 0.0.429274.</span>
+            </label>
+            <div class="cmd">
+              <p class="cmd-label">Probe the payment requirements</p>
+              <div class="cmd-box"><code id="cmd-curl"></code><button type="button" class="icon-btn" data-copy-cmd="cmd-curl" aria-label="Copy curl command"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+            </div>
+            <div class="cmd">
+              <p class="cmd-label">Read the payment handlers</p>
+              <div class="cmd-box"><code id="cmd-ucp"></code><button type="button" class="icon-btn" data-copy-cmd="cmd-ucp" aria-label="Copy discovery command"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+            </div>
+            <div class="cmd">
+              <p class="cmd-label">Pay and receive the brief</p>
+              <div class="cmd-box"><code id="cmd-buy"></code><button type="button" class="icon-btn" data-copy-cmd="cmd-buy" aria-label="Copy pay command"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+            </div>
+            <p class="buy-note">Settles in USDC <span class="id">0.0.429274</span> or HBAR on hedera:testnet through the Blocky402 facilitator. The buyer account is credited on the Hedera mirror node before the brief is released. A brief composed in the last ten minutes is sold to every buyer in that window.</p>
+          </section>
         </div>
-      </div>
 
-      <div class="brief-table-wrap">
-        <table class="brief-table" id="brief-table">
-          <thead>
-            <tr>
-              <th>Supplier</th>
-              <th>What it provides</th>
-              <th class="num">Price paid</th>
-              <th class="num">Mirror-confirmed</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-          <tfoot>
-            <tr>
-              <td colspan="2">total cost <span class="slot" data-field="briefCost">·</span></td>
-              <td class="num">sale price <span class="slot" data-field="briefSale">·</span></td>
-              <td class="num brief-margin-cell">margin <span class="slot" data-field="briefMargin">·</span></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </section>
+        <section class="card" id="briefs" aria-labelledby="briefs-h">
+          <div class="card-head">
+            <div class="card-title">
+              <h2 id="briefs-h">Briefs</h2>
+              <p class="card-meta" id="briefs-meta">Reading the briefs.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="tbl briefs-tbl">
+              <thead>
+                <tr>
+                  <th scope="col">Composed</th>
+                  <th scope="col">Token</th>
+                  <th scope="col">Calls</th>
+                  <th scope="col" class="num">Cost basis</th>
+                  <th scope="col" class="num">Sales</th>
+                  <th scope="col" class="num">Margin</th>
+                </tr>
+              </thead>
+              <tbody id="briefs-body"></tbody>
+            </table>
+          </div>
+        </section>
 
-    <!-- 7. Footer -->
-    <footer class="site-footer">
-      <div class="footer-col">
-        <span>Margin: an autonomous agent on Hedera</span>
-        <span>refreshes every 6 seconds</span>
-        <span class="footer-stamp">last read <span class="slot" data-field="lastRead">·</span></span>
-      </div>
+        <section class="card" id="ledger" aria-labelledby="ledger-h">
+          <div class="card-head">
+            <div class="card-title">
+              <h2 id="ledger-h">Ledger</h2>
+              <p class="card-meta" id="ledger-meta">Reading the topic.</p>
+            </div>
+            <div class="seg-ctl" role="group" aria-label="Which lines to show">
+              <button type="button" class="seg-btn" data-filter="money" aria-pressed="true">Money</button>
+              <button type="button" class="seg-btn" data-filter="all" aria-pressed="false">All lines</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="tbl ledger-tbl">
+              <thead>
+                <tr>
+                  <th scope="col" class="c-seq">Seq</th>
+                  <th scope="col" class="c-time">Consensus time</th>
+                  <th scope="col" class="c-kind">Event</th>
+                  <th scope="col" class="c-party">Counterparty</th>
+                  <th scope="col" class="num c-amt">Amount</th>
+                  <th scope="col" class="c-rcpt">Receipt</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+          <div class="card-foot"><button type="button" class="btn btn-secondary" id="ledger-more" hidden>Show every line</button></div>
+        </section>
 
-      <div class="footer-col">
-        <a href="#money-line" class="u-link">How it works</a>
-        <a href="#ledger" class="u-link">Ledger</a>
+        <footer class="page-foot">
+          <p>Margin is an autonomous agent on Hedera. It buys risk data, sells one brief, and books every line.</p>
+          <p class="muted">Figures read from the HCS topic and the agent's price endpoint every 6 seconds.</p>
+        </footer>
       </div>
+    </main>
+  </div>
 
-      <div class="footer-col">
-        <a href="/.well-known/ucp" class="u-link">/.well-known/ucp</a>
-        <a href="/.well-known/agent-card.json" class="u-link">/.well-known/agent-card.json</a>
-      </div>
-    </footer>
-  </main>
-
+  <noscript><p class="noscript">The statement draws itself from live Hedera data. Read it raw at <a href="/api/ledger">/api/ledger</a> or on <a href="https://hashscan.io/testnet/topic/0.0.11759576">HashScan</a>.</p></noscript>
   <script src="/app.js" defer></script>
 </body>
 </html>
