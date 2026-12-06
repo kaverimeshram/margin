@@ -19,3 +19,16 @@
 | Tue Dec 8 | Per-seller reliability line on the dashboard: paid, delivered, skipped | ERC-8004 Telegram with the reliability table | Share of supplier buys that returned a parsed section |
 | Wed Dec 9 | Buyer example for a trading agent that gates a SaucerSwap swap on the call | Hedera builders on X with the 20-line example | Repeat buyers inside the ten-minute cache window |
 | Thu Dec 10 | Weekly revenue, cost and margin summary from the topic, published | Researchers who audit agent revenue, with the ledger link | Margin per brief and cache hit share |
+
+## Buyer snippet (paste into any channel)
+
+Any x402 client pays `GET https://margin-x402.vercel.app/api/brief?token=0.0.429274` on hedera:testnet in USDC 0.0.429274 or HBAR. From the repo:
+
+```bash
+git clone https://github.com/kaverimeshram/margin && cd margin && npm install
+printf 'HEDERA_TESTNET_ACCOUNT_ID=0.0.xxxx\nHEDERA_TESTNET_PRIVATE_KEY=0x...\nHEDERA_TESTNET_KEY_TYPE=ECDSA_SECP256K1\n' > .env
+npx tsx scripts/x402-buy.ts --testnet "https://margin-x402.vercel.app/api/brief?token=0.0.429274"
+```
+
+The payer account needs testnet USDC 0.0.429274 associated. The call prints the brief, the cost basis and the HashScan link of the payment.
+Discovery: https://margin-x402.vercel.app/.well-known/ucp and the Blocky402 bazaar listing.
