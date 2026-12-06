@@ -62,10 +62,9 @@ export const SUPPLIERS: Supplier[] = [
     maxUsd: 0.003,
     parse: (b) => {
       const a = obj(b)
-      const pick = (k: string) => a?.[k] ?? a?.signals?.[k] ?? a?.pairs?.[k]
-      const eth = pick('ETH/USD') ?? pick('ETH-USD') ?? pick('ETH')
-      const first = eth ?? (Array.isArray(a) ? a[0] : a)
-      const bps = Number(first?.divergenceBps ?? first?.bps ?? first?.divergence_bps ?? first?.divergence)
+      const list: any[] = Array.isArray(a?.signals) ? a.signals : Array.isArray(a) ? a : [a]
+      const first = list.find((s) => s?.pair === 'ETH/USD') ?? list[0]
+      const bps = Number(first?.divergenceBps)
       if (!isFinite(bps)) throw new Error(`seller returned no divergence: ${JSON.stringify(b).slice(0, 200)}`)
       return { bps, confidence: first?.confidence ?? null, pair: first?.pair ?? 'ETH/USD' }
     },

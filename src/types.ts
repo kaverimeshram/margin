@@ -17,7 +17,7 @@ export type Entry =
   /** One composed brief: z = base64(gzip(JSON {text, data})). Cached and resold to every buyer for BRIEF_TTL_MS. */
   | { k: 'brief'; id: string; token: string; z: string; costUsd: number; sections: string[] }
   /** Pricing and spend decisions: every price change, conserve, shutdown, resume. */
-  | { k: 'decision'; action: 'price' | 'conserve' | 'shutdown' | 'resume'; priceUsd?: number; reason: string }
+  | { k: 'decision'; action: 'price' | 'conserve' | 'shutdown' | 'resume' | 'skip'; priceUsd?: number; reason: string }
 
 export interface AppendResult {
   seq: number

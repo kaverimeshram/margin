@@ -21,7 +21,13 @@ export interface BriefDoc {
   text: string
   verdicts: Verdict[]
   data: Record<string, any>
-  costBasis: { totalUsd: number; buys: { supplier: string; usd: number; tx: string; hashscan: string }[] }
+  costBasis: { totalUsd: number; buys: { supplier: string; payTo: string; usd: number; tx: string; hashscan: string }[] }
+  /** per section: which seller supplied it, what it cost, and the transaction that paid for it */
+  sources: Record<string, { supplier: string; payTo: string; usd: number; tx: string; hashscan: string }>
+  /** free external reference that is not a paid seller */
+  anchor?: { source: string; url: string; saucerswapTvlUsd: number }
+  /** sections left out because their supplier failed; nothing was charged for them unless a buy line says so */
+  omitted?: { supplier: string; reason: string }[]
 }
 
 const mem = new Map<string, BriefDoc>()
@@ -42,7 +48,7 @@ export function verdicts(data: Record<string, any>): Verdict[] {
 
 const template = (vs: Verdict[]) => vs.map((v) => `${v.item}: ${v.call}. ${v.why}.`).join('\n')
 
-async function write(data: Record<string, any>, vs: Verdict[], led: LedgerWriter, briefId: string, spend: (usd: number) => void): Promise<string> {
+async function write(data: Record<string, any>, vs: Verdict[], led: LedgerWriter, briefId: string, spend: (usd: number) => void, buys: BriefDoc['costBasis']['buys']): Promise<string> {
   try {
     const r = await buy(WRITER.url, {
       method: 'POST',
@@ -53,13 +59,14 @@ async function write(data: Record<string, any>, vs: Verdict[], led: LedgerWriter
         max_tokens: 400,
         temperature: 0.2,
         messages: [
-          { role: 'system', content: 'You write terse Hedera DeFi risk briefs for fund analysts. Max 100 words. One line per item as "Item: BUY|CAUTION|AVOID, reason", then one closing sentence. Use the given calls exactly. No preamble.' },
+          { role: 'system', content: 'You write terse Hedera DeFi risk briefs for fund analysts. Max 100 words. One line per item formatted exactly "<Item>: <CALL>. <reason>" with no "Item:" prefix, then one closing sentence. Use the given calls exactly. No preamble.' },
           { role: 'user', content: JSON.stringify({ token: data.token, calls: vs, data }) },
         ],
       }),
     })
     spend(r.usd)
     await led.append({ k: 'buy', supplier: 'writer:rhizo', payTo: r.payTo, usd: r.usd, asset: r.asset, tx: r.paymentTxId, hashscan: r.hashscanUrl, brief: briefId })
+    buys.push({ supplier: 'writer:rhizo', payTo: r.payTo, usd: r.usd, tx: r.paymentTxId, hashscan: r.hashscanUrl })
     const b: any = r.body
     const text = String(b?.choices?.[0]?.message?.content ?? '').trim()
     if (text.length < 20) throw new Error('writer returned no text')
@@ -86,8 +93,23 @@ export async function fromLedger(token: string, anyAge: boolean): Promise<BriefD
   if (!hit || hit.e.k !== 'brief') return null
   const he = hit.e
   const z = JSON.parse(gunzipSync(Buffer.from(he.z, 'base64')).toString('utf8'))
-  const buys = all.flatMap((r) => (r.e.k === 'buy' && r.e.brief === he.id ? [{ supplier: r.e.supplier, usd: r.e.usd, tx: r.e.tx, hashscan: r.e.hashscan }] : []))
-  return { id: he.id, token, generatedAt: hit.ts, cached: true, text: z.text, verdicts: verdicts(z.data), data: z.data, costBasis: { totalUsd: he.costUsd, buys } }
+  const buys = all.flatMap((r) => (r.e.k === 'buy' && r.e.brief === he.id ? [{ supplier: r.e.supplier, payTo: r.e.payTo, usd: r.e.usd, tx: r.e.tx, hashscan: r.e.hashscan }] : []))
+  return { id: he.id, token, generatedAt: hit.ts, cached: true, text: z.text, verdicts: verdicts(z.data), data: z.data, costBasis: { totalUsd: he.costUsd, buys }, sources: sourcesFrom(buys), anchor: z.data?.anchor }
+}
+
+async function defillama(): Promise<BriefDoc['anchor']> {
+  try {
+    const r = await fetch('https://api.llama.fi/tvl/saucerswap', { signal: AbortSignal.timeout(5000) })
+    const v = Number(await r.text())
+    return r.ok && v > 0 ? { source: 'DefiLlama', url: 'https://defillama.com/protocol/saucerswap', saucerswapTvlUsd: Math.round(v) } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const sourcesFrom = (buys: BriefDoc['costBasis']['buys']): BriefDoc['sources'] => {
+  const sec = Object.fromEntries(SUPPLIERS.map((s) => [s.id, s.section]))
+  return Object.fromEntries(buys.filter((x) => sec[x.supplier]).map((x) => [sec[x.supplier], x]))
 }
 
 async function compose(token: string, led: LedgerWriter): Promise<BriefDoc> {
@@ -105,18 +127,25 @@ async function compose(token: string, led: LedgerWriter): Promise<BriefDoc> {
       const r = await buy(s.url(token), { method: s.method, maxUsd: s.maxUsd, hbarMax: s.hbarMax })
       spend(r.usd)
       await led.append({ k: 'buy', supplier: s.id, payTo: r.payTo, usd: r.usd, asset: r.asset, tx: r.paymentTxId, hashscan: r.hashscanUrl, brief: id })
-      buys.push({ supplier: s.id, usd: r.usd, tx: r.paymentTxId, hashscan: r.hashscanUrl })
+      buys.push({ supplier: s.id, payTo: r.payTo, usd: r.usd, tx: r.paymentTxId, hashscan: r.hashscanUrl })
       return { s, v: paidParse(r, s.parse).value }
     }),
   )
-  for (const x of settled) if (x.status === 'fulfilled') data[x.value.s.section] = x.value.v
+  const omitted: { supplier: string; reason: string }[] = []
+  settled.forEach((x, i) => {
+    if (x.status === 'fulfilled') data[x.value.s.section] = x.value.v
+    else omitted.push({ supplier: plan[i].id, reason: String(x.reason?.message ?? x.reason).slice(0, 220) })
+  })
   if (!buys.length) throw new Error('no supplier answered: nothing to sell')
+  for (const o of omitted) await led.append({ k: 'decision', action: 'skip', reason: `${o.supplier} left out of brief ${id}: ${o.reason}`.slice(0, 300) })
+  const anchor = await defillama()
+  if (anchor) data.anchor = anchor
   const vs = verdicts(data)
-  const text = await write(data, vs, led, id, spend)
+  const text = await write(data, vs, led, id, spend, buys)
   const hcs = Number(((await led.append({ k: 'brief', id, token, z: pack({ text, data }), costUsd: Number(spent.toFixed(6)), sections: Object.keys(data).filter((k) => k !== 'token') })).feeUsd).toFixed(6))
   if (hcs > 0) await led.append({ k: 'cost', cat: 'hcs', usd: hcs, note: id })
   invalidateRows()
-  return { id, token, generatedAt: new Date().toISOString(), cached: false, text, verdicts: vs, data, costBasis: { totalUsd: Number(spent.toFixed(6)), buys } }
+  return { id, token, generatedAt: new Date().toISOString(), cached: false, text, verdicts: vs, data, costBasis: { totalUsd: Number(spent.toFixed(6)), buys }, sources: sourcesFrom(buys), anchor, omitted }
 }
 
 /** Serve a brief: memory, then the ledger, then (unless conserving) a fresh purchase. One composition per token at a time. */

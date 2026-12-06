@@ -69,6 +69,7 @@ export function buildApp() {
       return c.json({ error: e.message }, 400)
     }
     const m = await quote()
+    if (m.priceUsd <= m.avgCostUsd) return c.json({ error: 'margin guard', reason: `price $${m.priceUsd} does not clear cost $${m.avgCostUsd.toFixed(4)}` }, 503)
     if (m.mode === 'paused') return c.json({ error: 'paused', reason: m.reason }, 503)
     if (m.mode === 'conserve') {
       try {
