@@ -1,159 +1,299 @@
-'use strict'
-const HS = 'https://hashscan.io/testnet'
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-const usd = (n, d = 4) => (n < 0 ? '-' : '') + '$' + Math.abs(Number(n) || 0).toFixed(d)
-const signed = (n, d = 4) => (n < 0 ? '-' : '+') + '$' + Math.abs(Number(n) || 0).toFixed(d)
-const safeUrl = (u) => (/^https:\/\/hashscan\.io\//.test(u || '') ? u : '')
-const link = (u, t) => (safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : esc(t))
-const trunc = (s, a = 18, b = 8) => (s && s.length > a + b + 3 ? s.slice(0, a) + '...' + s.slice(-b) : s || '')
-const clock = (ts) => (ts ? ts.slice(5, 16).replace('T', ' ') : '')
+(function () {
+  'use strict'
+  var $ = function (s, r) { return (r || document).querySelector(s) }
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)) }
+  var state = { ledger: null, health: null, tab: 'quote', painted: false, sig: '' }
 
-// group buys and sales by brief id, most recent brief (highest seq) first
-function groupBriefs(rows) {
-  const m = new Map()
-  for (const r of rows) {
-    const k = r.e.k
-    if ((k !== 'buy' && k !== 'sale') || !r.e.brief) continue
-    let g = m.get(r.e.brief)
-    if (!g) m.set(r.e.brief, (g = { id: r.e.brief, buys: [], sales: [], seq: 0 }))
-    g[k === 'buy' ? 'buys' : 'sales'].push(r)
-    g.seq = Math.max(g.seq, r.seq)
+  var usd = function (v, d) {
+    if (v === null || v === undefined || isNaN(v)) return '·'
+    var n = Math.abs(v)
+    var dp = d !== undefined ? d : n > 0 && n < 1 ? 4 : 2
+    return (v < 0 ? '-$' : '$') + n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })
   }
-  return [...m.values()]
-    .sort((a, b) => b.seq - a.seq)
-    .map((g) => {
-      const sale = g.sales.reduce((s, r) => s + r.e.usd, 0)
-      const buy = g.buys.reduce((s, r) => s + r.e.usd, 0)
-      return { ...g, saleUsd: sale, buyUsd: buy, net: sale - buy }
+  var stamp = function (iso) { return iso ? iso.slice(5, 10) + ' ' + iso.slice(11, 19) : '·' }
+  var short = function (s, a, b) { return s && s.length > a + b + 1 ? s.slice(0, a) + '...' + s.slice(-b) : s || '' }
+  var el = function (tag, cls, text) {
+    var e = document.createElement(tag)
+    if (cls) e.className = cls
+    if (text !== undefined) e.textContent = text
+    return e
+  }
+  var field = function (name, text, cls) {
+    $$('[data-field="' + name + '"]').forEach(function (n) {
+      n.textContent = text
+      if (cls !== undefined) n.className = n.className.replace(/\bneg\b/g, '').trim() + (cls ? ' ' + cls : '')
     })
-}
-
-// price decisions with the price in force before each one
-function priceDecisions(rows, n = 5) {
-  let prev = null
-  const out = []
-  for (const r of rows) {
-    if (r.e.k !== 'decision') continue
-    out.push({ r, before: r.e.action === 'price' ? prev : null })
-    if (r.e.action === 'price' && typeof r.e.priceUsd === 'number') prev = r.e.priceUsd
   }
-  return out.slice(-n).reverse()
-}
+  var safeLink = function (u) { return typeof u === 'string' && /^https:\/\/hashscan\.io\//.test(u) ? u : null }
+  var net = function () { return (state.ledger && state.ledger.network) || 'testnet' }
+  var hs = function (kind, id) { return 'https://hashscan.io/' + net() + '/' + kind + '/' + id }
+  var rowLink = function (r) { return safeLink(r.links && r.links.tx) || safeLink(r.e.hashscan) || safeLink(r.hashscan) }
 
-function briefHtml(g) {
-  const own = g.sales.some((r) => r.e.ours)
-  let h = '<div class="bhead"><span class="mono">brief ' + esc(g.id) + '</span><span>' + esc(clock(g.sales[0]?.ts || g.buys[0]?.ts)) + '</span></div>'
-  h += '<table><thead><tr><th>Line</th><th>Supplier or buyer</th><th>payTo</th><th class="n">USD</th><th>Tx</th></tr></thead><tbody>'
-  for (const r of g.sales) {
-    const e = r.e
-    h += '<tr class="in' + (e.ours ? ' own' : '') + '"><td>sale</td><td class="mono">' + esc(trunc(e.buyer, 14, 6)) + (e.ours ? '<span class="tag-own">own account</span>' : '') + (e.cached ? '<span class="tag-own">cached</span>' : '') + '</td><td></td><td class="n">' + signed(e.usd) + '</td><td>' + link(e.hashscan || r.links?.tx || r.hashscan, 'hashscan') + '</td></tr>'
+  function get(url) {
+    return fetch(url, { cache: 'no-store' }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error(j.error || r.status)
+        return j
+      })
+    })
   }
-  if (!g.sales.length) h += '<tr class="in"><td>sale</td><td colspan="4" class="empty">no sale on this brief yet</td></tr>'
-  for (const r of g.buys) {
-    const e = r.e
-    h += '<tr class="out"><td>buy</td><td>' + esc(e.supplier) + '</td><td class="pay mono">' + link(HS + '/account/' + e.payTo, e.payTo) + '</td><td class="n">' + signed(-e.usd) + '</td><td>' + link(e.hashscan || r.links?.tx, 'hashscan') + '</td></tr>'
+
+  function setCopy(name, value) {
+    $$('[data-copy-field="' + name + '"]').forEach(function (b) { b.setAttribute('data-copy', value || '') })
   }
-  h += '<tr class="net"><td colspan="3">net' + (own ? ' (includes own-account sales)' : '') + '</td><td class="n ' + (g.net < 0 ? 'neg' : 'pos') + '">' + signed(g.net) + '</td><td></td></tr>'
-  return h + '</tbody></table>'
-}
 
-function describe(r) {
-  const e = r.e
-  switch (e.k) {
-    case 'sale': return { cls: 'sale', ty: 'sale', amt: signed(e.usd), d: 'brief ' + e.brief + ' to ' + trunc(e.buyer, 14, 6) + (e.ours ? ' (own account, not counted)' : ''), own: e.ours }
-    case 'buy': return { cls: 'buy', ty: 'buy', amt: signed(-e.usd), d: e.supplier + ' paid to ' + e.payTo + ', brief ' + e.brief }
-    case 'cost': return { cls: 'cost', ty: 'cost', amt: signed(-e.usd), d: e.cat + (e.note ? ': ' + e.note : '') }
-    case 'decision': return { cls: 'other', ty: 'decision', amt: typeof e.priceUsd === 'number' ? usd(e.priceUsd, 2) : '', d: e.action + ': ' + e.reason }
-    case 'capital': return { cls: 'other', ty: 'capital', amt: (e.usdc != null ? usd(e.usdc, 2) + ' USDC' : '') + (e.hbar != null ? e.hbar + ' HBAR' : ''), d: 'not revenue, from ' + e.source }
-    case 'start': return { cls: 'other', ty: 'start', amt: '', d: e.note || 'agent online' }
-    case 'brief': return { cls: 'other', ty: 'brief', amt: usd(e.costUsd), d: 'composed ' + e.id + ' for ' + e.token }
-    default: return { cls: 'other', ty: e.k, amt: '', d: '' }
+  function renderIdentity() {
+    var L = state.ledger
+    var b = L.before
+    var uaid = b && b.uaid
+    field('uaid', uaid ? short(uaid, 26, 22) : '·')
+    setCopy('uaid', uaid)
+    var acct = b && b.account
+    field('account', acct || '·')
+    setCopy('account', acct)
+    field('topic', L.topic || '·')
+    setCopy('topic', L.topic)
+    if (acct) $('#account-link').href = hs('account', acct)
+    if (L.topic) $('#topic-link').href = L.topicHashscan || hs('topic', L.topic)
   }
-}
 
-function tickerHtml(rows) {
-  return rows.slice().reverse().map((r) => {
-    const x = describe(r)
-    const sign = x.cls === 'sale' && !x.own ? 'in' : x.cls === 'sale' ? 'in own' : x.cls === 'buy' || x.cls === 'cost' ? 'out' : ''
-    return '<tr class="' + x.cls + ' ' + sign + '"><td class="sq n">' + esc(r.seq) + '</td><td class="ty">' + esc(x.ty) + '</td><td class="ds">' + esc(x.d) + '</td><td class="n">' + esc(x.amt) + '</td><td class="ts">' + esc(clock(r.ts)) + '</td><td>' + link(r.hashscan, 'tx') + '</td></tr>'
-  }).join('')
-}
+  function renderMoney() {
+    var s = state.ledger.summary
+    field('revenueUsd', usd(s.revenueUsd))
+    field('salesCount', String(s.salesFromOthers))
+    field('costUsd', usd(s.costUsd))
+    field('purchasesCount', String(s.buys))
+    field('marginUsd', usd(s.marginUsd), s.marginUsd < 0 ? 'neg' : '')
+    field('ownSalesUsd', usd(s.ourSalesUsd))
+    field('capitalUsd', usd(s.capitalUsd))
+  }
 
-function decisionsHtml(list) {
-  if (!list.length) return '<li class="empty">No decisions recorded yet.</li>'
-  return list.map(({ r, before }) => {
-    const e = r.e
-    const chg = e.action === 'price' ? (before == null ? 'set ' : usd(before, 2) + ' to ') + usd(e.priceUsd, 2) : e.action
-    return '<li><span class="chg">' + esc(chg) + '</span> ' + link(r.hashscan, 'seq ' + r.seq) + '<span class="why">' + esc(e.reason) + '</span></li>'
-  }).join('')
-}
+  function renderPrice() {
+    var H = state.health
+    if (!H) return
+    var quote = state.tab === 'quote'
+    field('priceUsd', usd(quote ? H.priceUsd : H.avgCostUsd))
+    field('mode', quote ? H.mode : 'trailing')
+    field('reason', quote ? H.reason : 'average cost of composing one brief over the last five briefs')
+    field('avgInputCostUsd', usd(H.avgCostUsd))
+    field('usdcBalance', usd(H.usdcBalanceUsd))
+    field('sales1h', String(H.salesLastHour))
+    field('sales6h', String(H.salesLast6h))
+    var list = $('#decisions')
+    list.textContent = ''
+    var dec = state.ledger.rows.filter(function (r) { return r.e.k === 'decision' && r.e.action === 'price' }).slice(-5).reverse()
+    if (!dec.length) list.appendChild(el('li', 'empty-note', 'no price decisions yet'))
+    dec.forEach(function (r) {
+      var li = el('li')
+      li.appendChild(el('span', 'slot', usd(r.e.priceUsd)))
+      li.appendChild(el('span', 'slot d-reason', r.e.reason))
+      list.appendChild(li)
+    })
+  }
 
-if (typeof module !== 'undefined') module.exports = { esc, usd, signed, groupBriefs, priceDecisions, briefHtml, tickerHtml, decisionsHtml, describe }
-
-if (typeof document !== 'undefined') {
-  const $ = (id) => document.getElementById(id)
-  const set = (id, t) => ($(id).textContent = t)
-  const html = (id, h) => ($(id).innerHTML = h)
-  let uaid = ''
-
-  function renderLedger(j) {
-    const rows = j.rows || []
-    const s = j.summary || {}
-    set('m-rev', usd(s.revenueUsd))
-    set('m-rev-sub', (s.salesFromOthers || 0) + ' sales from other accounts')
-    set('m-cost', usd(s.costUsd))
-    set('m-cost-sub', (s.buys || 0) + ' supplier purchases plus fees')
-    const mg = $('m-margin')
-    set('m-margin', signed(s.marginUsd))
-    mg.className = 'fig ' + ((s.marginUsd || 0) < 0 ? 'neg' : (s.marginUsd || 0) > 0 ? 'pos' : '')
-    set('m-ours', usd(s.ourSalesUsd))
-    set('m-cap', usd(s.capitalUsd, 2))
-
-    const start = rows.find((r) => r.e.k === 'start')
-    if (start) {
-      uaid = start.e.uaid || ''
-      set('uaid', uaid ? trunc(uaid, 28, 22) : 'not set')
-      $('uaid').title = uaid
-      $('copy-uaid').hidden = !uaid
-      html('acct', link(HS + '/account/' + start.e.account, start.e.account))
-    } else {
-      set('uaid', 'awaiting start line')
-      html('acct', 'awaiting start line')
+  function ledgerRow(r) {
+    var e = r.e
+    var tr = el('tr', 'ledger-row' + (e.k === 'sale' ? ' is-sale' : e.k === 'buy' ? ' is-buy' : ''))
+    var link = rowLink(r)
+    if (link) tr.setAttribute('data-href', link)
+    tr.appendChild(el('td', '', String(r.seq)))
+    tr.appendChild(el('td', '', stamp(r.ts)))
+    var tdKind = el('td', 'num')
+    tdKind.appendChild(el('span', 'kind-badge', e.k === 'decision' && e.action !== 'price' ? 'decision ' + e.action : e.k))
+    tr.appendChild(tdKind)
+    var amt = el('td', 'num')
+    var party = ''
+    if (e.k === 'sale') {
+      amt.className = 'num ' + (e.ours ? 'amt-muted' : 'amt-in')
+      amt.textContent = '+' + usd(e.usd)
+      party = e.buyer
+    } else if (e.k === 'buy') {
+      amt.className = 'num amt-out'
+      amt.textContent = '-' + usd(e.usd)
+      party = e.supplier + ' ' + e.payTo
+    } else if (e.k === 'cost') {
+      amt.className = 'num amt-out'
+      amt.textContent = '-' + usd(e.usd)
+      party = e.cat
+    } else if (e.k === 'decision') {
+      amt.textContent = e.priceUsd !== undefined ? usd(e.priceUsd) : ''
+      party = 'self'
+    } else if (e.k === 'capital') {
+      amt.textContent = e.usdc ? usd(e.usdc) : e.hbar ? e.hbar + ' HBAR' : ''
+      party = e.source
+    } else if (e.k === 'brief') {
+      amt.textContent = usd(e.costUsd)
+      party = e.token
+    } else if (e.k === 'start') {
+      party = e.account
     }
-    html('topic', j.topic ? link(j.topicHashscan, j.topic) : 'none')
-
-    const groups = groupBriefs(rows).slice(0, 3)
-    html('briefs', groups.length ? groups.map(briefHtml).join('') : '<p class="empty">No briefs bought yet. The first sale lands here with each supplier line under it.</p>')
-    html('ticker', rows.length ? tickerHtml(rows) : '<tr><td class="empty">Ledger is empty.</td></tr>')
-    set('tick-n', rows.length + ' lines')
-    html('decisions', decisionsHtml(priceDecisions(rows)))
+    tr.appendChild(amt)
+    var tdP = el('td', 'num', party)
+    if (e.k === 'sale' && e.ours) tdP.appendChild(el('span', 'own-tag', ' (own account)'))
+    tr.appendChild(tdP)
+    var tdT = el('td', 'num')
+    if (link) {
+      var a = el('a', 'tx-link', 'HashScan ↗')
+      a.href = link
+      a.target = '_blank'
+      a.rel = 'noopener noreferrer'
+      tdT.appendChild(a)
+    }
+    tr.appendChild(tdT)
+    return tr
   }
 
-  function renderHealth(h) {
-    set('p-price', usd(h.priceUsd, 2))
-    const m = $('p-mode')
-    set('p-mode', h.mode || 'unknown')
-    m.className = 'mode ' + esc(h.mode || '')
-    set('p-reason', h.reason || '')
-    set('p-avg', usd(h.avgCostUsd))
-    set('p-bal', usd(h.usdcBalanceUsd, 2))
-    set('p-1h', String(h.salesLastHour ?? 0))
-    set('p-6h', String(h.salesLast6h ?? 0))
-  }
-
-  async function tick() {
-    const [l, h] = await Promise.allSettled([fetch('/api/ledger').then((r) => r.json()), fetch('/api/health').then((r) => r.json())])
-    if (l.status === 'fulfilled') renderLedger(l.value)
-    if (h.status === 'fulfilled') renderHealth(h.value)
-    set('stamp', 'read ' + new Date().toISOString().slice(11, 19) + ' UTC' + (l.status === 'fulfilled' ? '' : ', ledger read retrying'))
-  }
-
-  $('copy-uaid').addEventListener('click', (ev) => {
-    navigator.clipboard?.writeText(uaid).then(() => {
-      ev.target.textContent = 'copied'
-      setTimeout(() => (ev.target.textContent = 'copy'), 1500)
+  function renderLedger() {
+    var body = $('#ledger-body')
+    var rows = state.ledger.rows.slice().reverse().slice(0, 80)
+    var sig = rows.length ? rows[0].seq + ':' + state.ledger.rows.length : 'empty'
+    if (sig === state.sig) return
+    state.sig = sig
+    body.textContent = ''
+    if (!rows.length) {
+      var tr = el('tr', 'ledger-row')
+      var td = el('td', '', 'the ledger has no lines yet')
+      td.colSpan = 6
+      tr.appendChild(td)
+      body.appendChild(tr)
+    }
+    rows.forEach(function (r, i) {
+      var tr = ledgerRow(r)
+      if (!state.painted) tr.style.animationDelay = Math.min(i, 24) * 40 + 'ms'
+      else tr.style.opacity = '1'
+      tr.classList.add('in-view')
+      body.appendChild(tr)
     })
+    state.painted = true
+  }
+
+  var PROVIDES = {
+    bunker: ['bunker', 'token risk grade, key powers, findings'],
+    pqm: ['pqm-agent', 'pool mode, volatility, pool vs reference deviation'],
+    'vouch-price': ['usevouch', 'HBAR price'],
+    'vouch-signal': ['usevouch', 'news stance'],
+    'copay-divergence': ['copay', 'SaucerSwap vs Uniswap divergence in bps'],
+    'writer:rhizo': ['rhizo', 'paid inference that writes the brief']
+  }
+
+  function latestBrief() {
+    var rows = state.ledger.rows
+    var briefs = rows.filter(function (r) { return r.e.k === 'brief' })
+    var withSale = briefs.filter(function (b) { return rows.some(function (r) { return r.e.k === 'sale' && r.e.brief === b.e.id }) })
+    return (withSale.length ? withSale : briefs).slice(-1)[0] || null
+  }
+
+  function renderBrief() {
+    var br = latestBrief()
+    var tbody = $('#brief-table tbody')
+    var meta = $('#brief-meta')
+    var sample = $('#brief-sample')
+    tbody.textContent = ''
+    if (!br) {
+      meta.textContent = 'no brief composed yet'
+      sample.querySelectorAll('.empty-note').forEach(function (n) { n.remove() })
+      field('briefCost', '·')
+      field('briefSale', '·')
+      field('briefMargin', '·')
+      return
+    }
+    var rows = state.ledger.rows
+    var buys = rows.filter(function (r) { return r.e.k === 'buy' && r.e.brief === br.e.id })
+    var sales = rows.filter(function (r) { return r.e.k === 'sale' && r.e.brief === br.e.id })
+    var sale = sales.slice(-1)[0]
+    buys.forEach(function (r) {
+      var info = PROVIDES[r.e.supplier] || [r.e.supplier, '']
+      var tr = el('tr')
+      tr.appendChild(el('td', 'supplier-name', info[0]))
+      tr.appendChild(el('td', '', info[1]))
+      tr.appendChild(el('td', 'num amt-out', usd(r.e.usd)))
+      var td = el('td', 'num')
+      var link = rowLink(r)
+      if (link) {
+        var a = el('a', 'tx-link', 'HashScan ↗')
+        a.href = link
+        a.target = '_blank'
+        a.rel = 'noopener noreferrer'
+        td.appendChild(a)
+      }
+      tr.appendChild(td)
+      tbody.appendChild(tr)
+    })
+    var cost = buys.reduce(function (s, r) { return s + r.e.usd }, 0)
+    var hcs = rows.filter(function (r) { return r.e.k === 'cost' && r.e.note === br.e.id }).reduce(function (s, r) { return s + r.e.usd }, 0)
+    var total = cost + hcs
+    meta.textContent = 'token ' + br.e.token + (sale ? ' · sold to ' + sale.e.buyer + (sale.e.ours ? ' (own account)' : '') + ' at ' + stamp(sale.ts) : ' · composed ' + stamp(br.ts)) + (sale ? ' · sale ' + usd(sale.e.usd) : '')
+    field('briefCost', usd(total))
+    field('briefSale', sale ? usd(sale.e.usd) : '·')
+    field('briefMargin', sale ? usd(sale.e.usd - total) : '·')
+    var dec = br.decoded
+    sample.querySelectorAll('.brief-sample-item, .empty-note').forEach(function (n) { n.remove() })
+    var legend = sample.querySelector('.brief-sample-calls')
+    if (!dec || !dec.verdicts || !dec.verdicts.length) {
+      var note = el('div', 'brief-sample-item empty-note', 'this brief carries no per-item calls')
+      sample.insertBefore(note, legend)
+      return
+    }
+    dec.verdicts.forEach(function (v) {
+      var box = el('div', 'brief-sample-item')
+      var top = el('div', 'brief-sample-top')
+      var strong = el('strong')
+      strong.appendChild(el('span', 'slot', v.item))
+      top.appendChild(strong)
+      top.appendChild(el('span', 'call-badge ' + String(v.call).toLowerCase(), v.call))
+      box.appendChild(top)
+      box.appendChild(el('div', '', v.why))
+      sample.insertBefore(box, legend)
+    })
+  }
+
+  function renderAll() {
+    renderIdentity()
+    renderMoney()
+    renderPrice()
+    renderLedger()
+    renderBrief()
+    field('lastRead', new Date().toISOString().slice(11, 19) + ' UTC')
+  }
+
+  function poll() {
+    return Promise.all([get('/api/ledger'), get('/api/health').catch(function () { return null })])
+      .then(function (res) {
+        state.ledger = res[0]
+        state.health = res[1]
+        renderAll()
+      })
+      .catch(function (e) {
+        field('lastRead', 'read failed: ' + (e && e.message ? e.message : e))
+      })
+  }
+
+  // copy buttons
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest && ev.target.closest('.copy-btn')
+    if (btn) {
+      var text = btn.getAttribute('data-copy') || ''
+      if (text && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () {})
+      btn.classList.add('is-copied')
+      setTimeout(function () { btn.classList.remove('is-copied') }, 160)
+      return
+    }
+    var tab = ev.target.closest && ev.target.closest('.price-tab')
+    if (tab) {
+      $$('.price-tab').forEach(function (t) {
+        t.classList.remove('is-active')
+        t.setAttribute('aria-selected', 'false')
+      })
+      tab.classList.add('is-active')
+      tab.setAttribute('aria-selected', 'true')
+      state.tab = tab.getAttribute('data-tab')
+      renderPrice()
+      return
+    }
+    var row = ev.target.closest && ev.target.closest('.ledger-row[data-href]')
+    if (row && !ev.target.closest('a')) window.open(row.getAttribute('data-href'), '_blank', 'noopener,noreferrer')
   })
-  tick()
-  setInterval(tick, 6000)
-}
+
+  poll()
+  setInterval(poll, 6000)
+})()

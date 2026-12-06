@@ -1,4 +1,6 @@
+import { gunzipSync } from 'node:zlib'
 import { summarize } from '../src/ledger'
+import { verdicts } from '../src/verdicts'
 import { mirror, net, topicFor, getJson, json, fail, hashscan } from './_lib'
 
 // HashScan takes a transaction id as 0.0.x-seconds-nanos; SDK strings print 0.0.x@seconds.nanos
@@ -37,6 +39,13 @@ export async function GET(req: Request) {
       }
       url = j.links?.next ? mirror(n) + j.links.next : null
     }
+    // decode the newest briefs so the page can show text and a call per item
+    for (const r of rows.filter((x) => x.e.k === 'brief').slice(-3)) {
+      try {
+        const z = JSON.parse(gunzipSync(Buffer.from(r.e.z, 'base64')).toString('utf8'))
+        r.decoded = { text: z.text, verdicts: verdicts(z.data ?? {}), anchor: z.data?.anchor ?? null }
+      } catch {}
+    }
     const start = rows.find((r) => r.e.k === 'start')
     return json(
       {
@@ -45,7 +54,7 @@ export async function GET(req: Request) {
         topicHashscan: hashscan(n, 'topic', topic),
         rows,
         summary: summarize(rows),
-        before: start ? { seq: start.seq, ts: start.ts, account: start.e.account, depth: start.e.depth, hashscan: start.hashscan } : null,
+        before: start ? { seq: start.seq, ts: start.ts, account: start.e.account, uaid: start.e.uaid ?? null, endpoint: start.e.endpoint ?? null, hashscan: start.hashscan } : null,
       },
       5,
     )

@@ -5,14 +5,10 @@ import { openLedger } from './ledger'
 import { SUPPLIERS, WRITER, buy, paidParse } from './suppliers'
 import { BRIEF_COST_CAP_USD, BRIEF_TTL_MS, DAILY_CAP_USD, NETWORK, invalidateRows, market, rows } from './state'
 import type { LedgerWriter } from './types'
+import { verdicts, type Verdict, type Call } from './verdicts'
+export { verdicts, type Verdict, type Call }
 import { marginAccount } from './net'
 
-export type Call = 'BUY' | 'CAUTION' | 'AVOID'
-export interface Verdict {
-  item: string
-  call: Call
-  why: string
-}
 export interface BriefDoc {
   id: string
   token: string
@@ -33,18 +29,6 @@ export interface BriefDoc {
 const mem = new Map<string, BriefDoc>()
 const inflight = new Map<string, Promise<BriefDoc>>()
 
-export function verdicts(data: Record<string, any>): Verdict[] {
-  const v: Verdict[] = []
-  const tr = data.tokenRisk
-  if (tr) v.push({ item: 'Token risk', call: /^[AB]/.test(tr.grade) ? 'BUY' : /^C/.test(tr.grade) ? 'CAUTION' : 'AVOID', why: `grade ${tr.grade}${tr.findings?.[0] ? ': ' + tr.findings[0] : ''}` })
-  const ps = data.poolStress
-  if (ps) v.push({ item: 'Pool stress', call: ps.mode === 'calm' ? 'BUY' : ps.mode === 'pause' ? 'AVOID' : 'CAUTION', why: `pool mode ${ps.mode}${ps.deviation != null ? ', deviation ' + Number(ps.deviation).toFixed(5) : ''}` })
-  const n = data.news
-  if (n) v.push({ item: 'News', call: /bull|pos/.test(n.stance) ? 'BUY' : /bear|neg/.test(n.stance) ? 'AVOID' : 'CAUTION', why: `${n.stance} at ${Number(n.confidence).toFixed(2)} confidence${data.price ? ', HBAR $' + Number(data.price.hbarUsd).toFixed(4) : ''}` })
-  const dv = data.divergence
-  if (dv) v.push({ item: 'Cross-venue divergence', call: Math.abs(dv.bps) < 25 ? 'BUY' : Math.abs(dv.bps) < 100 ? 'CAUTION' : 'AVOID', why: `${dv.bps} bps on ${dv.pair}` })
-  return v
-}
 
 const template = (vs: Verdict[]) => vs.map((v) => `${v.item}: ${v.call}. ${v.why}.`).join('\n')
 
