@@ -117,7 +117,9 @@ async function compose(token: string, led: LedgerWriter): Promise<BriefDoc> {
   const m = await market()
   const room = Math.min(BRIEF_COST_CAP_USD, DAILY_CAP_USD - m.spent24hUsd)
   let reserved = 0
-  const plan = SUPPLIERS.filter((s) => (reserved + s.maxUsd <= room ? ((reserved += s.maxUsd), true) : false))
+  const held = new Set((process.env.SKIP_SUPPLIERS ?? '').split(',').map((s) => s.trim()).filter(Boolean))
+  const plan = SUPPLIERS.filter((s) => !held.has(s.id)).filter((s) => (reserved + s.maxUsd <= room ? ((reserved += s.maxUsd), true) : false))
+  for (const h of held) await led.append({ k: 'decision', action: 'skip', reason: `${h} held by the operator for brief ${id}: not bought, not charged` })
   let spent = 0
   const spend = (u: number) => (spent += u)
   const buys: BriefDoc['costBasis']['buys'] = []
