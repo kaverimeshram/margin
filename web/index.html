@@ -91,6 +91,7 @@
           <div class="page-title">
             <h1>Statement</h1>
             <p class="finding" id="finding">Reading the latest brief from the ledger.</p>
+            <p class="freshness" id="freshness" role="status">Reading the ledger.</p>
           </div>
           <a class="btn btn-primary" href="#buy" id="buy-cta">Buy a brief <span class="btn-price" data-field="quote">·</span></a>
         </header>
@@ -99,19 +100,19 @@
 
         <section class="card balances" aria-label="Profit and loss from the ledger">
           <div class="bal">
+            <p class="bal-label">Margin per brief</p>
+            <p class="bal-fig" data-field="perBrief">·</p>
+            <p class="bal-sub" id="per-brief-sub">Quote minus average inputs.</p>
+          </div>
+          <div class="bal">
             <p class="bal-label">Revenue from other buyers</p>
             <p class="bal-fig" data-field="revenueUsd">·</p>
-            <p class="bal-sub"><span data-field="salesFromOthers">·</span> sales. Own-account runs <span data-field="ownSalesUsd">·</span>.</p>
+            <p class="bal-sub"><span data-field="salesFromOthers">·</span> sales. Agent-run purchases <span data-field="ownSalesUsd">·</span>.</p>
           </div>
           <div class="bal">
             <p class="bal-label">Cost of inputs</p>
             <p class="bal-fig" data-field="costUsd">·</p>
             <p class="bal-sub"><span data-field="buys">·</span> supplier calls, each with a receipt.</p>
-          </div>
-          <div class="bal">
-            <p class="bal-label">Net margin</p>
-            <p class="bal-fig" data-field="marginUsd">·</p>
-            <p class="bal-sub">Revenue from other buyers minus inputs.</p>
           </div>
           <div class="bal">
             <p class="bal-label">Capital</p>

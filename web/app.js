@@ -184,8 +184,21 @@
     field('ownSalesUsd', usd(s.ourSalesUsd))
     setFig('costUsd', s.costUsd)
     field('buys', String(s.buys))
-    setFig('marginUsd', s.marginUsd, { neg: true })
     setFig('capitalUsd', s.capitalUsd)
+    var H = state.health
+    var pb = $('[data-field="perBrief"]')
+    var sub = $('#per-brief-sub')
+    if (H && isFinite(H.priceUsd) && isFinite(H.avgCostUsd)) {
+      var left = H.priceUsd - H.avgCostUsd
+      pb.textContent = usd(left)
+      pb.classList.toggle('is-gain', left > 1e-12)
+      pb.classList.toggle('is-neg', left < -1e-12)
+      pb.classList.toggle('is-zero', Math.abs(left) <= 1e-12)
+      sub.textContent = 'Quote ' + usd(H.priceUsd) + ' minus ' + usd(H.avgCostUsd) + ' average inputs. Net to date ' + (s.marginUsd < 0 ? MINUS : '') + usd(Math.abs(s.marginUsd)) + ' across all briefs.'
+    } else {
+      pb.textContent = usd(0)
+      pb.classList.add('is-zero')
+    }
   }
 
   /* ---------- latest brief ---------- */
@@ -337,7 +350,7 @@
         cap.appendChild(document.createTextNode('no buyer yet'))
       } else {
         cap.appendChild(el('strong', '', (idx === 0 ? 'First sale' : 'Sale ' + (idx + 1)) + ' at ' + clock(r.ts)))
-        if (r.e.ours) cap.appendChild(el('span', 'pill pill-own', 'own account'))
+        if (r.e.ours) cap.appendChild(el('span', 'pill pill-own', 'agent-run purchase'))
         if (idx > 0 || r.e.cached) cap.appendChild(document.createTextNode(idx > 0 ? 'inputs already paid' : 'served from the cache'))
       }
       wrap.appendChild(cap)
@@ -637,7 +650,7 @@
       tr.appendChild(tt)
       var tk = el('td', 'c-kind kind')
       tk.appendChild(document.createTextNode(d.kind))
-      if (r.e.k === 'sale' && r.e.ours) { tk.appendChild(document.createTextNode(' ')); tk.appendChild(el('span', 'pill pill-own', 'own account')) }
+      if (r.e.k === 'sale' && r.e.ours) { tk.appendChild(document.createTextNode(' ')); tk.appendChild(el('span', 'pill pill-own', 'agent-run purchase')) }
       tk.appendChild(el('span', 'party m-party muted', d.party))
       tr.appendChild(tk)
       tr.appendChild(el('td', 'c-party party', d.party))
@@ -671,6 +684,25 @@
     s.textContent = 'Live, read ' + new Date(state.readAt).toISOString().slice(11, 19) + ' UTC, every 6 seconds'
   }
 
+  /* ---------- freshness ---------- */
+  function renderFresh() {
+    var p = $('#freshness')
+    if (!state.ledger || !state.readAt) return
+    var rows = state.ledger.rows
+    var lastBrief = null
+    for (var i = rows.length - 1; i >= 0; i--) { if (rows[i].e.k === 'brief') { lastBrief = rows[i]; break } }
+    var read = new Date(state.readAt).toISOString().slice(11, 19) + ' UTC'
+    var text = 'Ledger read ' + read + ', refreshing every 6 seconds. '
+    if (!lastBrief) text += 'The first brief composes when a buyer pays.'
+    else {
+      var ageMs = Date.now() - Date.parse(lastBrief.ts)
+      var left = Math.ceil((600000 - ageMs) / 60000)
+      text += 'Latest brief composed ' + ago(lastBrief.ts) + '. '
+      text += ageMs < 600000 ? 'It is served from the cache for ' + left + ' more ' + (left === 1 ? 'minute' : 'minutes') + '.' : 'The cache holds a brief for 10 minutes; the next buyer triggers a fresh composition at the live quote.'
+    }
+    p.textContent = text
+  }
+
   function renderAll() {
     var D = derive()
     renderIdentity()
@@ -681,6 +713,7 @@
     renderLedger()
     renderBuy()
     renderStatus()
+    renderFresh()
     state.firstPaint = false
   }
 
@@ -771,5 +804,5 @@
   renderBuy()
   poll()
   setInterval(poll, 6000)
-  setInterval(function () { if (state.ledger) renderStatus() }, 1000)
+  setInterval(function () { if (state.ledger) { renderStatus(); renderFresh() } }, 1000)
 })()

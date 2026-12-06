@@ -132,6 +132,7 @@ input, button, select { caret-color: var(--ink); }
 .page-title { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
 .finding { font-size: 16px; line-height: 1.5; max-width: 76ch; text-wrap: pretty; }
+.freshness { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.4; max-width: 76ch; }
 .finding strong { font-weight: 900; letter-spacing: -0.01em; }
 .finding .gain { background: var(--margin); color: var(--margin-deep); padding: 0 6px; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
@@ -156,6 +157,7 @@ h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.
 .bal-fig { font-size: 28px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
 .bal-fig.is-zero { color: var(--muted); }
 .bal-fig.is-neg { color: var(--negative); }
+.bal-fig.is-gain { display: inline-block; align-self: flex-start; padding: 2px 8px; border-radius: 6px; background: var(--margin); color: var(--margin-deep); }
 .bal-sub { font-size: 13px; color: var(--muted); line-height: 1.4; }
 
 /* buttons */
