@@ -64,7 +64,7 @@ const ALL: Supplier[] = [
     id: 'copay-divergence',
     nets: ['testnet'],
     section: 'divergence',
-    url: () => 'https://copay.akuti.xyz/v1/r/spread-agent-signal-divergence',
+    url: () => 'https://copay-testnet.akuti.xyz/v1/r/spread-agent-signal-divergence',
     maxUsd: 0.003,
     parse: (b) => {
       const a = obj(b)
