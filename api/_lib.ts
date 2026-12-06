@@ -6,7 +6,7 @@ export const mirror = (n: Net) => (n === 'testnet' ? 'https://testnet.mirrornode
 export const hashscan = (n: Net, kind: 'transaction' | 'account' | 'topic' | 'token', id: string) => `https://hashscan.io/${n}/${kind}/${id}`
 
 export function net(req: Request): Net {
-  return new URL(req.url).searchParams.get('network') === 'testnet' ? 'testnet' : 'mainnet'
+  return new URL(req.url).searchParams.get('network') === 'mainnet' ? 'mainnet' : 'testnet'
 }
 
 export function topicFor(n: Net): string | null {

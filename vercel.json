@@ -3,6 +3,20 @@
   "framework": null,
   "buildCommand": "echo static",
   "outputDirectory": "web",
+  "rewrites": [
+    {
+      "source": "/.well-known/ucp",
+      "destination": "/api/discovery"
+    },
+    {
+      "source": "/.well-known/agent-card.json",
+      "destination": "/api/discovery"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/discovery"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
