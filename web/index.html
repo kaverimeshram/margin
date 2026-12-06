@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specialist · market maker desk for the SaucerSwap order book</title>
+<meta name="description" content="Specialist quotes both sides of the SaucerSwap order book on Hedera, books every fill and cost to an HCS topic, and pays for its own inputs over x402.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><i></i><i></i></span>
+    <div>
+      <h1>Specialist</h1>
+      <p>Designated market maker · SaucerSwap order book · Hedera</p>
+    </div>
+  </div>
+  <div class="bar-right">
+    <span class="live"><span class="dot"></span><span id="clock">connecting</span></span>
+    <div class="seg" role="tablist" aria-label="Ledger network">
+      <button class="seg-btn" data-net="mainnet" role="tab">Mainnet</button>
+      <button class="seg-btn" data-net="testnet" role="tab">Testnet</button>
+    </div>
+    <a class="btn btn-primary" id="topicBtn" href="#" target="_blank" rel="noopener">Ledger on HashScan</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero panel">
+    <div class="hero-head">
+      <div>
+        <span class="eyebrow">Book 1 · HBAR/USDC · spread between best bid and best ask</span>
+        <h2 id="heroLine">Reading the book</h2>
+      </div>
+      <div class="hero-meta" id="heroMeta"></div>
+    </div>
+    <div class="spreads">
+      <div class="spread-cell" id="beforeCell">
+        <span class="lbl">Before Specialist</span>
+        <span class="big" id="beforeSpread">·</span>
+        <span class="sub" id="beforeSub"></span>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="spread-cell now">
+        <span class="lbl">Now, live <code>/depth/1</code></span>
+        <span class="big" id="nowSpread">·</span>
+        <span class="sub" id="nowSub"></span>
+      </div>
+    </div>
+    <div class="gapbar" id="gapbar" aria-label="Best bid and ask on a shared price axis"></div>
+  </section>
+
+  <section class="grid">
+    <div class="panel book">
+      <div class="panel-head">
+        <h3>Order book</h3>
+        <div class="tabs" id="bookTabs"></div>
+      </div>
+      <div class="book-body">
+        <svg id="depthChart" class="depth" role="img" aria-label="Cumulative depth chart"></svg>
+        <div class="ladder" id="ladder"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <div class="panel-head"><h3>Profit and loss</h3><span class="chip" id="pnlNet"></span></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="costs" id="costs"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Agent</h3><span class="chip" id="agentNet"></span></div>
+        <dl class="kv" id="agent"></dl>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Decisions</h3><span class="hint">widen · pause · stop · resume</span></div>
+        <ol class="feed" id="decisions"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Fills</h3><span class="hint">every maker fill, priced against fair value, with the taker's account</span></div>
+    <div class="tbl-wrap"><table class="tbl" id="fills"></table></div>
+  </section>
+
+  <section class="grid2">
+    <div class="panel">
+      <div class="panel-head"><h3>x402 receipts</h3><span class="hint">inputs the agent buys and pays for on Hedera</span></div>
+      <div class="tbl-wrap"><table class="tbl" id="receipts"></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Tape</h3><span class="hint" id="tapeHint">book 1 public trades</span></div>
+      <div class="tbl-wrap"><table class="tbl" id="tape"></table></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Reads: SaucerSwap order book API, Hedera mirror node. Ledger entries are HCS messages; every row links to its consensus record.</span>
+  <span id="footTopic"></span>
+</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

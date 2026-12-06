@@ -1,0 +1,41 @@
+{
+  "name": "margin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Margin: an x402 agent on Hedera that buys token risk, pool stress, price, news and divergence from other agents, composes one brief, and resells it cached at a margin",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p api",
+    "test": "tsx scripts/test-pricing.ts && tsx scripts/test-suppliers.ts && tsx scripts/test-ledger.ts",
+    "create-account": "tsx scripts/create-account.ts",
+    "genesis": "tsx scripts/genesis.ts",
+    "keys:status": "tsx scripts/keys/hedera.ts status",
+    "ledger:init": "tsx scripts/ledger-init.ts",
+    "ledger:report": "tsx scripts/ledger-report.ts",
+    "identity": "tsx scripts/identity.ts",
+    "x402:buy": "tsx scripts/x402-buy.ts",
+    "brief": "tsx scripts/brief.ts",
+    "test:pricing": "tsx scripts/test-pricing.ts",
+    "test:suppliers": "tsx scripts/test-suppliers.ts",
+    "test:ledger": "tsx scripts/test-ledger.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "bazaar:check": "tsx scripts/bazaar-check.ts",
+    "docs:check": "tsx scripts/check-docs.ts"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@hashgraphonline/standards-sdk": "^0.1.192",
+    "@hiero-ledger/sdk": "^2.91.0",
+    "@x402/core": "2.32.0",
+    "@x402/extensions": "2.32.0",
+    "@x402/hedera": "2.32.0",
+    "@x402/hono": "^2.32.0",
+    "dotenv": "^18.0.10",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

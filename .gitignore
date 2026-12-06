@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules
+.progress/
+dist
+data/
+.vercel
+
+# internal build notes
+BRIEF.md
+STATUS.md
+MUSE-INTEL.md
+PEER-TASK.md

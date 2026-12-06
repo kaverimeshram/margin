@@ -1,0 +1,10 @@
+.env
+.env.*
+.progress
+data
+spikes
+node_modules
+.git
+gtm
+STATUS.md
+BRIEF.md
