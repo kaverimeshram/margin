@@ -94,6 +94,8 @@ npx tsx scripts/serve.ts          # local server on :3402
 npm run e2e                       # buyer from a separate account pays, mirror confirms, ledger asserts
 ```
 
+Mainnet: `HEDERA_NETWORK=mainnet` switches the account, USDC token, Blocky402 mainnet facilitator, ledger topic, UAID and the supplier list (usevouch and rhizo answer on mainnet). `npm run mainnet` associates USDC, creates the topic and UAID, writes the capital and start lines, composes a live brief and appends the HashScan links below.
+
 Deploy: `vercel deploy --prod` with the `HEDERA_TESTNET_*`, `LEDGER_TESTNET_TOPIC_ID` and `AGENT_TESTNET_UAID` variables set.
 
 ## Evidence

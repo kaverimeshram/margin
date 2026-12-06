@@ -1,4 +1,5 @@
 import { rfetch } from '../src/env'
+import { NETWORK } from '../src/net'
 
 export type Net = 'mainnet' | 'testnet'
 
@@ -6,7 +7,8 @@ export const mirror = (n: Net) => (n === 'testnet' ? 'https://testnet.mirrornode
 export const hashscan = (n: Net, kind: 'transaction' | 'account' | 'topic' | 'token', id: string) => `https://hashscan.io/${n}/${kind}/${id}`
 
 export function net(req: Request): Net {
-  return new URL(req.url).searchParams.get('network') === 'mainnet' ? 'mainnet' : 'testnet'
+  const q = new URL(req.url).searchParams.get('network')
+  return q === 'mainnet' || q === 'testnet' ? q : NETWORK
 }
 
 export function topicFor(n: Net): string | null {

@@ -3,7 +3,7 @@
 import { probe, usdPrice } from '../src/x402'
 
 const [url, body] = process.argv.slice(2)
-probe(url, { network: 'testnet', method: body ? 'POST' : undefined, body: body || undefined, headers: { 'content-type': 'application/json' } })
+probe(url, { network: process.env.HEDERA_NETWORK === 'mainnet' ? 'mainnet' : 'testnet', method: body ? 'POST' : undefined, body: body || undefined, headers: { 'content-type': 'application/json' } })
   .then((p) => {
     console.log(JSON.stringify({ resource: p.resource, extensions: Object.keys(p.raw.extensions ?? {}), options: p.hedera.map((r) => ({ asset: r.asset, amount: r.amount, usd: usdPrice(r), payTo: r.payTo })) }))
   })

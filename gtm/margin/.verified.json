@@ -1,0 +1,90 @@
+{
+ "e6302f8efe821422": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://github.com/x402-foundation/x402/tree/main/typescript/packages/extensions/src/bazaar",
+  "file": "EDGE.md",
+  "line": 9,
+  "at": "2026-12-06"
+ },
+ "c6d57ec82db43028": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_hedera.md",
+  "file": "EDGE.md",
+  "line": 16,
+  "at": "2026-12-06"
+ },
+ "22a822202b58026d": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://github.com/x402-foundation/x402/tree/main/examples/typescript/clients/offer-receipt",
+  "file": "EDGE.md",
+  "line": 23,
+  "at": "2026-12-06"
+ },
+ "f37388fedf505766": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://github.com/hashgraph-online/standards-sdk/releases/tag/v0.1.192",
+  "file": "EDGE.md",
+  "line": 30,
+  "at": "2026-12-06"
+ },
+ "618552e344105f23": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://ucp.dev",
+  "file": "EDGE.md",
+  "line": 37,
+  "at": "2026-12-06"
+ },
+ "bfd802348191f59f": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://github.com/hiero-ledger/hiero-sdk-js/releases",
+  "file": "EDGE.md",
+  "line": 44,
+  "at": "2026-12-06"
+ },
+ "042d6db8aa0d642a": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://api.llama.fi/protocol/saucerswap",
+  "file": "EDGE.md",
+  "line": 51,
+  "at": "2026-12-06"
+ },
+ "f0036d55fdcb7d46": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://arxiv.org/abs/2606.24783",
+  "file": "EDGE.md",
+  "line": 58,
+  "at": "2026-12-06"
+ },
+ "5eb83cb40ea486bc": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://arxiv.org/abs/2603.01179",
+  "file": "EDGE.md",
+  "line": 65,
+  "at": "2026-12-06"
+ },
+ "803894970c510e44": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://arxiv.org/abs/2611.32389",
+  "file": "EDGE.md",
+  "line": 72,
+  "at": "2026-12-06"
+ },
+ "a07d8d6b5a395a4d": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://github.com/x402-foundation/x402/tree/main/examples/typescript/clients/batch-settlement",
+  "file": "EDGE.md",
+  "line": 79,
+  "at": "2026-12-06"
+ }
+}

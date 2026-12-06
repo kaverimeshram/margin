@@ -5,7 +5,7 @@ import { openLedger } from './ledger'
 import { SUPPLIERS, WRITER, buy, paidParse } from './suppliers'
 import { BRIEF_COST_CAP_USD, BRIEF_TTL_MS, DAILY_CAP_USD, NETWORK, invalidateRows, market, rows } from './state'
 import type { LedgerWriter } from './types'
-import { need } from './env'
+import { marginAccount } from './net'
 
 export type Call = 'BUY' | 'CAUTION' | 'AVOID'
 export interface Verdict {
@@ -174,4 +174,4 @@ export async function getBrief(token: string, opts: { cachedOnly?: boolean } = {
   return p
 }
 
-export const marginAccount = () => need('HEDERA_TESTNET_ACCOUNT_ID')
+export { marginAccount }

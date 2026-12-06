@@ -19,7 +19,9 @@
     "test:ledger": "tsx scripts/test-ledger.ts",
     "e2e": "tsx scripts/e2e.ts",
     "bazaar:check": "tsx scripts/bazaar-check.ts",
-    "docs:check": "tsx scripts/check-docs.ts"
+    "docs:check": "tsx scripts/check-docs.ts",
+    "mainnet": "HEDERA_NETWORK=mainnet tsx scripts/go-mainnet.ts",
+    "mainnet:watch": "bash scripts/mainnet-watch.sh"
   },
   "license": "ISC",
   "dependencies": {

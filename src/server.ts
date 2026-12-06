@@ -1,4 +1,4 @@
-// Margin's paid endpoint: GET /api/brief?token=0.0.x settles on Hedera testnet through x402 (Blocky402) and
+// Margin's paid endpoint: GET /api/brief?token=0.0.x settles on Hedera through x402 (Blocky402) and
 // returns the composed brief with its cost basis. The price is read from the ledger on every quote.
 import { Hono } from 'hono'
 import { paymentMiddleware } from '@x402/hono'
@@ -6,16 +6,16 @@ import { x402ResourceServer, HTTPFacilitatorClient } from '@x402/core/server'
 import { ExactHederaScheme } from '@x402/hedera/exact/server'
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from '@x402/extensions/bazaar'
 import { openLedger } from './ledger'
-import { USDC_TESTNET, hashscanTx } from './x402'
+import { hashscanTx } from './x402'
+import { USDC, X402_NETWORK, DEFAULT_TOKEN } from './net'
 import { getBrief, marginAccount } from './brief'
 import { NETWORK, market, ourAccounts, invalidateRows, type Market } from './state'
 import { hbarUsd } from './suppliers'
 import { FACILITATOR, agentCard, ucpProfile } from './profile'
 
-const DEFAULT_TOKEN = '0.0.429274'
 const tokenOf = (url: string) => {
   const t = new URL(url).searchParams.get('token') ?? DEFAULT_TOKEN
-  if (!/^0\.0\.\d{1,10}$/.test(t)) throw Object.assign(new Error('token must be an HTS token id like 0.0.429274'), { status: 400 })
+  if (!/^0\.0\.\d{1,10}$/.test(t)) throw Object.assign(new Error(`token must be an HTS token id like ${DEFAULT_TOKEN}`), { status: 400 })
   return t
 }
 
@@ -38,7 +38,7 @@ async function quote(): Promise<Market> {
   return m
 }
 
-const usdcPrice = async () => ({ amount: String(Math.round((await quote()).priceUsd * 1e6)), asset: USDC_TESTNET, extra: {} })
+const usdcPrice = async () => ({ amount: String(Math.round((await quote()).priceUsd * 1e6)), asset: USDC, extra: {} })
 const hbarPrice = async () => {
   const usd = (await quote()).priceUsd
   return { amount: String(Math.round((usd / (await hbarUsd())) * 1e8)), asset: '0.0.0', extra: { usdAtomic: String(Math.round(usd * 1e6)) } }
@@ -82,13 +82,13 @@ export function buildApp() {
   })
 
   const server = new x402ResourceServer(new HTTPFacilitatorClient({ url: FACILITATOR }))
-  server.register('hedera:testnet', new ExactHederaScheme())
+  server.register(X402_NETWORK, new ExactHederaScheme())
   server.registerExtension(bazaarResourceServerExtension)
   server.onAfterSettle(async (ctx: any) => {
     const res = ctx.result
     if (!res?.success) return
     const req = ctx.requirements
-    const usd = req.asset === USDC_TESTNET ? Number(req.amount) / 1e6 : Number(req.extra?.usdAtomic ?? 0) / 1e6
+    const usd = req.asset === USDC ? Number(req.amount) / 1e6 : Number(req.extra?.usdAtomic ?? 0) / 1e6
     let meta: any = {}
     try {
       meta = JSON.parse(Buffer.from(ctx.transportContext?.responseBody ?? '').toString('utf8'))
@@ -121,8 +121,8 @@ export function buildApp() {
       {
         'GET /api/brief': {
           accepts: [
-            { scheme: 'exact', network: 'hedera:testnet', payTo, price: usdcPrice },
-            { scheme: 'exact', network: 'hedera:testnet', payTo, price: hbarPrice },
+            { scheme: 'exact', network: X402_NETWORK, payTo, price: usdcPrice },
+            { scheme: 'exact', network: X402_NETWORK, payTo, price: hbarPrice },
           ],
           description: 'Hedera DeFi risk brief: token risk, pool stress, price, news and cross-venue divergence, composed from live x402 sellers, with a BUY/CAUTION/AVOID call per item and the cost basis of every input.',
           mimeType: 'application/json',
@@ -131,7 +131,7 @@ export function buildApp() {
           extensions: {
             ...declareDiscoveryExtension({
               input: { token: DEFAULT_TOKEN },
-              inputSchema: { properties: { token: { type: 'string', description: 'HTS token id to assess, for example 0.0.429274' } } },
+              inputSchema: { properties: { token: { type: 'string', description: 'HTS token id to assess, for example 0.0.456858' } } },
               output: { example: outputExample },
             }),
           },

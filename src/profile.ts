@@ -1,12 +1,12 @@
 // Discovery documents: UCP profile and agent card, built from the live account and ledger topic.
-import { USDC_TESTNET } from './x402'
+import { NETWORK, USDC, X402_NETWORK, FACILITATOR, UAID_ENV, TOPIC_ENV, PREFIX, DEFAULT_TOKEN } from './net'
 
-export const FACILITATOR = 'https://api.testnet.blocky402.com'
+export { FACILITATOR }
 
 export function ucpProfile(origin: string) {
-  const account = process.env.HEDERA_TESTNET_ACCOUNT_ID
-  const uaid = process.env.AGENT_TESTNET_UAID
-  const topic = process.env.LEDGER_TESTNET_TOPIC_ID
+  const account = process.env[PREFIX + 'ACCOUNT_ID']
+  const uaid = process.env[UAID_ENV]
+  const topic = process.env[TOPIC_ENV]
   return {
     ucp: {
       version: '2026-01-11',
@@ -16,26 +16,26 @@ export function ucpProfile(origin: string) {
           version: '1.0.0',
           endpoint: `${origin}/api/brief`,
           method: 'GET',
-          params: { token: 'HTS token id, default 0.0.429274' },
+          params: { token: `HTS token id, default ${DEFAULT_TOKEN}` },
           schema: `${origin}/.well-known/agent-card.json`,
         },
       },
       payment_handlers: [
         {
-          id: 'x402-hedera-testnet',
+          id: `x402-hedera-${NETWORK}`,
           name: 'x402 exact on Hedera',
           spec: 'https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_hedera.md',
-          network: 'hedera:testnet',
+          network: X402_NETWORK,
           facilitator: FACILITATOR,
           payTo: account,
           assets: [
-            { symbol: 'USDC', asset: USDC_TESTNET, decimals: 6 },
+            { symbol: 'USDC', asset: USDC, decimals: 6 },
             { symbol: 'HBAR', asset: '0.0.0', decimals: 8, quote: 'extra.usdAtomic' },
           ],
         },
       ],
     },
-    agent: { name: 'margin', uaid, account, ledger: topic ? `https://hashscan.io/testnet/topic/${topic}` : undefined },
+    agent: { name: 'margin', uaid, account, ledger: topic ? `https://hashscan.io/${NETWORK}/topic/${topic}` : undefined },
   }
 }
 
@@ -52,8 +52,8 @@ export function agentCard(origin: string) {
         id: 'defi-risk-brief',
         name: 'Hedera DeFi risk brief',
         description: 'Token risk, pool stress, price, news and cross-venue divergence with a BUY/CAUTION/AVOID call per item and the cost basis of every input.',
-        endpoint: `${origin}/api/brief?token=0.0.429274`,
-        payment: { scheme: 'exact', network: 'hedera:testnet', assets: ['USDC 0.0.429274', 'HBAR'], facilitator: FACILITATOR },
+        endpoint: `${origin}/api/brief?token=${DEFAULT_TOKEN}`,
+        payment: { scheme: 'exact', network: X402_NETWORK, assets: [`USDC ${USDC}`, 'HBAR'], facilitator: FACILITATOR },
       },
     ],
     ledger: p.agent.ledger,
