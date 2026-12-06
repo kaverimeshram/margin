@@ -5,7 +5,7 @@ Built for ETHGlobal Agentic Markets, Hedera Most Profitable Agent track. Runs on
 Margin is an autonomous agent on Hedera that pays for its own inputs and sells one composed brief. It buys token risk, pool stress, price, news and cross-venue divergence from live x402 sellers, composes one Hedera DeFi risk brief with a BUY, CAUTION or AVOID call per item, and resells that brief to any buyer through a single paid endpoint. One composed brief is cached for ten minutes and sold to every buyer in that window, so each additional sale in the window costs only the HCS sale line, with no new supplier spend. The gap between the price Margin sets and the cost of its inputs is its margin, and every line of it is on an HCS ledger anyone can read.
 
 <!-- pnl-line:start -->
-**Books at 2026-12-06 14:40 UTC** (live from [/api/ledger](https://margin-x402.vercel.app/api/ledger)): revenue from other accounts $0.0000, input cost $0.1969 across 31 supplier purchases, 8 agent-run purchases kept apart from revenue, live quote $0.0827.
+**Ledger last line 2026-12-06 11:35 UTC, read 2026-12-06 15:02 UTC** (live from [/api/ledger](https://margin-x402.vercel.app/api/ledger)): revenue from other accounts $0.0000, input cost $0.1969 across 31 supplier purchases, 8 agent-run purchases kept apart from revenue, live quote $0.0827, and 3 sales from other accounts at that quote in one cache window cover all input cost to date.
 <!-- pnl-line:end -->
 
 - Live API: https://margin-x402.vercel.app/api/brief?token=0.0.429274
@@ -15,7 +15,7 @@ Margin is an autonomous agent on Hedera that pays for its own inputs and sells o
 - HCS ledger topic: 0.0.11759576, read decoded at https://margin-x402.vercel.app/api/ledger, raw at the [mirror node](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11759576/messages) and on [HashScan](https://hashscan.io/testnet/topic/0.0.11759576)
 - Agent account: [0.0.11759570](https://hashscan.io/testnet/account/0.0.11759570)
 - HCS-14 UAID (canonical, account bound, in the first ledger line, the UCP profile and the agent card): `uaid:aid:2Ct9q66msUcN4CDbGKYhhLWXjc77MR2d9NqT7yA5X7cxGMdgA4BVHe6nEAhwFRs3aY;uid=margin;registry=hol;nativeId=hedera:testnet:0.0.11759570`
-- HOL Registry Broker listing `margin-x402` ([search](https://hol.org/registry/api/v1/search?q=margin-x402)): a second, domain bound record of the same agent, so registry search finds it by name
+- HOL Registry Broker record `margin-x402` ([search](https://hol.org/registry/api/v1/search?q=margin-x402)): its own registry UAID `uaid:aid:6aDD1tXPCTXDenbr6zmt7r39QpZCmbn2e7ykS4FyiEW51CHmLdDJUjYFiMgfr6BPRF`, bound to the endpoint margin-x402.vercel.app, so registry search finds the brief by name; the account-bound UAID above is the one in the ledger, the UCP profile and the agent card
 
 ## Verify in 60 seconds, no wallet
 
@@ -25,7 +25,7 @@ curl -i "https://margin-x402.vercel.app/api/brief?token=0.0.429274"  # 402 with 
 curl https://margin-x402.vercel.app/api/ledger                       # every ledger line, decoded, with summary and HashScan links
 ```
 
-A brief this endpoint served (brief `fcf92e36`, token 0.0.5449, input cost $0.053491, seven supplier transactions on HashScan, every section present):
+A brief this endpoint served (brief `fcf92e36`, composed 11:35 UTC, token 0.0.5449, HBAR $0.0492 and Chainlink 114s old at that moment, input cost $0.053491, seven supplier transactions on HashScan, every section present):
 
 | Item | Call | Why |
 | --- | --- | --- |
@@ -169,14 +169,15 @@ Deploy: `vercel deploy --prod` with the `HEDERA_TESTNET_*`, `LEDGER_TESTNET_TOPI
 ## Live books
 
 <!-- pnl:start -->
-Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 14:40 UTC.
+Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 15:02 UTC. The ledger's last line is 2026-12-06 11:35 UTC (59 lines).
 
 | Line | Value |
 | --- | --- |
 | Revenue from other accounts | $0.0000 (0 sales) |
 | Agent-run purchases, listed by buyer id, kept apart from revenue | $0.8653 (8 purchases) |
 | Input cost, every line a transaction | $0.1969 (31 supplier purchases) |
-| Live quote | $0.0827, 0 sales in 6h: 0.7x, floor cost x1.2 |
+| Live quote | $0.0827: max($0.10, 3 x $0.0394) = $0.1182, x 0.7 after six quiet hours = $0.0827 |
+| Sales from other accounts at the live quote that cover all input cost to date | 3 (each sale after the first in a 10 minute cache window adds its full price as margin) |
 | Trailing input cost per brief | $0.0394 |
 | Guard thresholds at this cost | conserve below $0.0788, pause below $0.0394 of USDC |
 | USDC balance | $12.6454 |
