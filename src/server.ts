@@ -45,17 +45,17 @@ const hbarPrice = async () => {
   return { amount: String(Math.round((usd / (await hbarUsd())) * 1e8)), asset: '0.0.0', extra: { usdAtomic: String(Math.round(usd * 1e6)) } }
 }
 
-// a real brief served by this endpoint (426e0fb9, 2026-12-06), abbreviated
+// a real brief served by this endpoint (fcf92e36, 2026-12-06), abbreviated
 const outputExample = {
-  id: '426e0fb9',
-  token: '0.0.10840036',
+  id: 'fcf92e36',
+  token: '0.0.5449',
   verdicts: [
-    { item: 'Token risk', call: 'BUY', why: 'grade A: No post-quantum successor key committed' },
-    { item: 'Pool stress', call: 'CAUTION', why: 'pool mode volatile, deviation 0.00176' },
-    { item: 'News', call: 'CAUTION', why: 'neutral at 0.98 confidence, HBAR $0.0487' },
-    { item: 'Oracles', call: 'BUY', why: 'Chainlink vs Supra gap 14 bps, Chainlink 285s old' },
+    { item: 'Token risk', call: 'AVOID', why: 'grade D: One ED25519 key can change or delete the token' },
+    { item: 'Pool stress', call: 'CAUTION', why: 'pool mode volatile, deviation 0.00389' },
+    { item: 'Cross-venue divergence', call: 'BUY', why: '12.7 bps on ETH/USD' },
+    { item: 'Oracles', call: 'CAUTION', why: 'Chainlink vs Supra gap 97 bps, Chainlink 114s old' },
   ],
-  costBasis: { totalUsd: 0.052, buys: [{ supplier: 'sealcell', usd: 0.023, hashscan: 'https://hashscan.io/testnet/transaction/0.0.7162784-1796555865-328082896' }] },
+  costBasis: { totalUsd: 0.053491, buys: [{ supplier: 'sealcell', usd: 0.023, hashscan: 'https://hashscan.io/testnet/transaction/0.0.7162784-1796556858-874966602' }] },
 }
 
 export function buildApp() {

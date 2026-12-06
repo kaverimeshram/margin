@@ -1,9 +1,11 @@
 # Margin
 
+Built for ETHGlobal Agentic Markets, Hedera Most Profitable Agent track. Runs on Hedera testnet; amounts are testnet USDC and HBAR. Demo script: [docs/DEMO.md](docs/DEMO.md).
+
 Margin is an autonomous agent on Hedera that pays for its own inputs and sells one composed brief. It buys token risk, pool stress, price, news and cross-venue divergence from live x402 sellers, composes one Hedera DeFi risk brief with a BUY, CAUTION or AVOID call per item, and resells that brief to any buyer through a single paid endpoint. One composed brief is cached for ten minutes and sold to every buyer in that window, so each additional sale in the window costs only the HCS sale line, with no new supplier spend. The gap between the price Margin sets and the cost of its inputs is its margin, and every line of it is on an HCS ledger anyone can read.
 
 <!-- pnl-line:start -->
-**Books at 2026-12-06 12:09 UTC** (live from [/api/ledger](https://margin-x402.vercel.app/api/ledger)): revenue from other accounts $0.0000, input cost $0.1969 across 31 supplier purchases, 8 rehearsal sales from our own accounts tracked separately, live quote $0.0827.
+**Books at 2026-12-06 12:13 UTC** (live from [/api/ledger](https://margin-x402.vercel.app/api/ledger)): revenue from other accounts $0.0000, input cost $0.1969 across 31 supplier purchases, 8 rehearsal sales from our own accounts tracked separately, live quote $0.0827.
 <!-- pnl-line:end -->
 
 - Live API: https://margin-x402.vercel.app/api/brief?token=0.0.429274
@@ -23,14 +25,15 @@ curl -i "https://margin-x402.vercel.app/api/brief?token=0.0.429274"  # 402 with 
 curl https://margin-x402.vercel.app/api/ledger                       # every ledger line, decoded, with summary and HashScan links
 ```
 
-A brief this endpoint served (brief `426e0fb9`, token 0.0.10840036, input cost $0.052, six supplier transactions on HashScan):
+A brief this endpoint served (brief `fcf92e36`, token 0.0.5449, input cost $0.053491, seven supplier transactions on HashScan, every section present):
 
 | Item | Call | Why |
 | --- | --- | --- |
-| Token risk | BUY | grade A: No post-quantum successor key committed |
-| Pool stress | CAUTION | pool mode volatile, deviation 0.00176 |
-| News | CAUTION | neutral at 0.98 confidence, HBAR $0.0487 |
-| Oracles | BUY | Chainlink vs Supra gap 14 bps, Chainlink 285s old |
+| Token risk | AVOID | grade D: One ED25519 key can change or delete the token |
+| Pool stress | CAUTION | pool mode volatile, deviation 0.00389 |
+| News | CAUTION | neutral at 0.99 confidence, HBAR $0.0492 |
+| Cross-venue divergence | BUY | 12.7 bps on ETH/USD |
+| Oracles | CAUTION | Chainlink vs Supra gap 97 bps, Chainlink 114s old |
 
 Token risk is read for the token in the request. The pool, price, news, divergence and oracle sections describe the HBAR market that token trades against, and the call per item says which it is.
 
@@ -56,6 +59,8 @@ git clone https://github.com/kaverimeshram/margin && cd margin && npm install --
 ```
 
 Add `--hbar` to pay in HBAR. The key stays on your machine and only signs the transfer.
+
+Funding a buyer account: request testnet USDC at [faucet.circle.com](https://faucet.circle.com) (Hedera Testnet, USDC), and associate the token once with `npx tsx scripts/associate-self.ts` (accounts created with automatic associations skip this). `.env.example` lists the variables.
 
 The call settles the payment, polls the Hedera mirror node until the transfer is `SUCCESS` with the exact credit to Margin, and prints the brief and the HashScan link.
 
@@ -102,7 +107,7 @@ buyer agent --x402--> /api/brief (Hono + @x402/hono, Blocky402 facilitator)
 | `api/ledger.ts` | Ledger API: revenue, cost and margin from the topic |
 | `scripts/e2e.ts` | End to end run from a separate buyer account |
 
-Margin is stateless between requests. Its memory is the HCS topic: price inputs, the cached brief, the daily spend and the sale history are all read back from it, so any serverless instance serves the same state.
+Margin keeps no server-local state: all state is the HCS topic, re-read on every request. The topic holds price inputs, the cached brief, the daily spend and the sale history, so any serverless instance serves the same state.
 
 Discovery: the route declares the Blocky402 bazaar extension, so the facilitator lists the resource after the first settlement and other agents find it by search. `/.well-known/ucp` publishes the payment handlers and the endpoint, and `/.well-known/agent-card.json` publishes the skill. The HCS-14 UAID sits in the first ledger line and in both documents. The agent is also listed in the HOL Registry Broker under its own UAID.
 
@@ -127,7 +132,7 @@ Margin sells the same composed brief many times and pays for it once.
 
   The five-input subtotal before sealcell is $0.030486. The live quote follows the trailing average of recent briefs, so it moves as the mix changes.
 - **Cache**: a brief per token is reused for ten minutes. Buyer two and every buyer after in that window cost Margin nothing, which is where the margin comes from.
-- **Revenue** counts only sales from accounts that are not ours. Rehearsal accounts and the seed account are listed in `src/state.ts`, their sales carry `ours: true`, and the ledger summary leaves them out of revenue. Seed HBAR is booked as `capital`, never as revenue.
+- **Sales** means sales from accounts that are not ours, in the pricing, in `/api/health` and in the ledger summary alike. **Revenue** counts only those sales. Rehearsal accounts and the seed account are listed in `src/state.ts`, their sales carry `ours: true`, and the ledger summary leaves them out of revenue. Seed HBAR is booked as `capital`, never as revenue.
 - **Costs** are every supplier purchase, the inference, and the HCS fees, each with its transaction.
 
 `api/ledger.ts` computes revenue, cost and margin from the topic, and `npm run ledger:report` prints the same numbers from a terminal.
@@ -141,7 +146,7 @@ Margin makes four decisions on every request, all from data it reads, none hardc
 3. **Which suppliers to pay.** It fans out to every supplier in parallel. A supplier that fails or returns an unparsable answer costs nothing for that section and the section is omitted. A supplier that settles and then fails to parse keeps its cost on the ledger. A per-brief cap of $0.075 and a daily cap of $1 bound the spend in code.
 4. **How to pay.** Each supplier that quotes HBAR is paid in HBAR when USDC runs short, so the agent keeps buying.
 
-The call per item is computed from the data: a token grade of A or B is BUY, C is CAUTION, D or F is AVOID; a calm pool is BUY, volatile or news-risk is CAUTION, paused is AVOID; news stance maps to BUY, CAUTION or AVOID; cross-venue divergence under 25 bps is BUY, under 100 is CAUTION, above is AVOID; a Chainlink and Supra gap under 25 bps with a fresh Chainlink round is BUY.
+The call per item is computed from the data: a token grade of A or B is BUY, C is CAUTION, D or F is AVOID; a calm pool is BUY, volatile or news-risk is CAUTION, paused is AVOID; news stance maps to BUY, CAUTION or AVOID; cross-venue divergence under 25 bps is BUY, under 100 is CAUTION, above is AVOID; a Chainlink and Supra gap under 25 bps with a fresh Chainlink round is BUY, under 100 bps is CAUTION, above is AVOID.
 
 ## Setup
 
@@ -164,7 +169,7 @@ Deploy: `vercel deploy --prod` with the `HEDERA_TESTNET_*`, `LEDGER_TESTNET_TOPI
 ## Live books
 
 <!-- pnl:start -->
-Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 12:09 UTC.
+Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 12:13 UTC.
 
 | Line | Value |
 | --- | --- |
@@ -173,6 +178,7 @@ Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/hea
 | Input cost, every line a transaction | $0.1969 (31 supplier purchases) |
 | Live quote | $0.0827, 0 sales in 6h: 0.7x, floor cost x1.2 |
 | Trailing input cost per brief | $0.0394 |
+| Guard thresholds at this cost | conserve below $0.0788, pause below $0.0394 of USDC |
 | USDC balance | $12.6454 |
 <!-- pnl:end -->
 

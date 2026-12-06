@@ -19,6 +19,7 @@ async function main() {
     `| Input cost, every line a transaction | ${usd(s.costUsd)} (${s.buys} supplier purchases) |`,
     `| Live quote | ${usd(H.priceUsd)}, ${H.reason} |`,
     `| Trailing input cost per brief | ${usd(H.avgCostUsd)} |`,
+    `| Guard thresholds at this cost | conserve below ${usd(2 * H.avgCostUsd)}, pause below ${usd(H.avgCostUsd)} of USDC |`,
     `| USDC balance | ${usd(H.usdcBalanceUsd)} |`,
     '<!-- pnl:end -->',
   ].join('\n')
