@@ -1,6 +1,7 @@
 // Margin's paid endpoint: GET /api/brief?token=0.0.x settles on Hedera through x402 (Blocky402) and
 // returns the composed brief with its cost basis. The price is read from the ledger on every quote.
 import { Hono } from 'hono'
+import { cors } from 'hono/cors'
 import { paymentMiddleware } from '@x402/hono'
 import { x402ResourceServer, HTTPFacilitatorClient } from '@x402/core/server'
 import { ExactHederaScheme } from '@x402/hedera/exact/server'
@@ -44,17 +45,25 @@ const hbarPrice = async () => {
   return { amount: String(Math.round((usd / (await hbarUsd())) * 1e8)), asset: '0.0.0', extra: { usdAtomic: String(Math.round(usd * 1e6)) } }
 }
 
+// a real brief served by this endpoint (426e0fb9, 2026-12-06), abbreviated
 const outputExample = {
-  id: 'a1b2c3d4',
-  token: DEFAULT_TOKEN,
-  text: 'Token risk: AVOID, grade F. Pool stress: BUY, calm. ...',
-  verdicts: [{ item: 'Token risk', call: 'AVOID', why: 'grade F' }],
-  costBasis: { totalUsd: 0.0305, buys: [{ supplier: 'bunker', usd: 0.01, tx: '0.0.7162784@1796546090.672247831', hashscan: 'https://hashscan.io/testnet/transaction/0.0.7162784-1796546090-672247831' }] },
+  id: '426e0fb9',
+  token: '0.0.10840036',
+  verdicts: [
+    { item: 'Token risk', call: 'BUY', why: 'grade A: No post-quantum successor key committed' },
+    { item: 'Pool stress', call: 'CAUTION', why: 'pool mode volatile, deviation 0.00176' },
+    { item: 'News', call: 'CAUTION', why: 'neutral at 0.98 confidence, HBAR $0.0487' },
+    { item: 'Oracles', call: 'BUY', why: 'Chainlink vs Supra gap 14 bps, Chainlink 285s old' },
+  ],
+  costBasis: { totalUsd: 0.052, buys: [{ supplier: 'sealcell', usd: 0.023, hashscan: 'https://hashscan.io/testnet/transaction/0.0.7162784-1796555865-328082896' }] },
 }
 
 export function buildApp() {
   const app = new Hono()
   const payTo = marginAccount()
+
+  // a browser agent pays through preflight: expose the x402 headers and allow the signature header
+  app.use('*', cors({ origin: '*', allowMethods: ['GET', 'OPTIONS'], allowHeaders: ['payment-signature', 'x-payment', 'content-type'], exposeHeaders: ['payment-required', 'payment-response', 'x-payment-response'] }))
 
   app.get('/.well-known/ucp', (c) => c.json(ucpProfile(new URL(c.req.url).origin)))
   app.get('/.well-known/agent-card.json', (c) => c.json(agentCard(new URL(c.req.url).origin)))

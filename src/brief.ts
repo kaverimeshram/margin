@@ -63,11 +63,18 @@ async function write(data: Record<string, any>, vs: Verdict[], led: LedgerWriter
 }
 
 export function pack(doc: Pick<BriefDoc, 'text' | 'data'>): string {
-  let text = doc.text
+  // the ledger entry stays under 1000 bytes: drop trailing lines of the text, never cut mid word
+  let lines = doc.text.split('\n')
   for (;;) {
-    const z = gzipSync(JSON.stringify({ text, data: doc.data })).toString('base64')
-    if (z.length < 640 || text.length < 120) return z
-    text = text.slice(0, Math.floor(text.length * 0.85))
+    const z = gzipSync(JSON.stringify({ text: lines.join('\n'), data: doc.data })).toString('base64')
+    if (z.length < 770 || lines.length <= 1) {
+      if (z.length < 770) return z
+      const w = lines[0].split(' ')
+      lines = [w.slice(0, Math.max(3, w.length - 4)).join(' ')]
+      if (lines[0].split(' ').length <= 3) return z
+      continue
+    }
+    lines = lines.slice(0, -1)
   }
 }
 

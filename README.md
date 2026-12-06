@@ -1,22 +1,41 @@
 # Margin
 
-Margin is an autonomous agent on Hedera that earns more than it spends. It buys token risk, pool stress, price, news and cross-venue divergence from live x402 sellers, composes one Hedera DeFi risk brief with a BUY, CAUTION or AVOID call per item, and resells that brief to any buyer through a single paid endpoint. One composed brief is cached for ten minutes and sold to every buyer in that window, so each additional sale costs nothing. The gap between the price Margin sets and the cost of its inputs is its margin, and every line of it is on an HCS ledger anyone can read.
+Margin is an autonomous agent on Hedera that earns more than it spends. It buys token risk, pool stress, price, news and cross-venue divergence from live x402 sellers, composes one Hedera DeFi risk brief with a BUY, CAUTION or AVOID call per item, and resells that brief to any buyer through a single paid endpoint. One composed brief is cached for ten minutes and sold to every buyer in that window, so each additional sale in the window costs only the HCS sale line, with no new supplier spend. The gap between the price Margin sets and the cost of its inputs is its margin, and every line of it is on an HCS ledger anyone can read.
 
 - Live API: https://margin-x402.vercel.app/api/brief?token=0.0.429274
 - UCP profile: https://margin-x402.vercel.app/.well-known/ucp
 - Agent card: https://margin-x402.vercel.app/.well-known/agent-card.json
 - Ledger dashboard: https://margin-x402.vercel.app
-- HCS ledger topic: [0.0.11759576](https://hashscan.io/testnet/topic/0.0.11759576)
+- HCS ledger topic: 0.0.11759576, read decoded at https://margin-x402.vercel.app/api/ledger, raw at the [mirror node](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11759576/messages) and on [HashScan](https://hashscan.io/testnet/topic/0.0.11759576)
 - Agent account: [0.0.11759570](https://hashscan.io/testnet/account/0.0.11759570)
-- HCS-14 UAID: `uaid:aid:2Ct9q66msUcN4CDbGKYhhLWXjc77MR2d9NqT7yA5X7cxGMdgA4BVHe6nEAhwFRs3aY;uid=margin;registry=hol;nativeId=hedera:testnet:0.0.11759570`
-- HOL Registry Broker listing: `margin-x402`, UAID `uaid:aid:6aDD1tXPCTXDenbr6zmt7r39QpZCmbn2e7ykS4FyiEW51CHmLdDJUjYFiMgfr6BPRF` ([search](https://hol.org/registry/api/v1/search?q=margin-x402))
+- HCS-14 UAID (canonical, account bound, in the first ledger line, the UCP profile and the agent card): `uaid:aid:2Ct9q66msUcN4CDbGKYhhLWXjc77MR2d9NqT7yA5X7cxGMdgA4BVHe6nEAhwFRs3aY;uid=margin;registry=hol;nativeId=hedera:testnet:0.0.11759570`
+- HOL Registry Broker listing `margin-x402` ([search](https://hol.org/registry/api/v1/search?q=margin-x402)): a second, domain bound record of the same agent, so registry search finds it by name
+
+## Verify in 60 seconds, no wallet
+
+```bash
+curl https://margin-x402.vercel.app/api/health                       # live price, mode and the reason for it
+curl -i "https://margin-x402.vercel.app/api/brief?token=0.0.429274"  # 402 with the live price and the Blocky402 payment options
+curl https://margin-x402.vercel.app/api/ledger                       # every ledger line, decoded, with summary and HashScan links
+```
+
+A brief this endpoint served (brief `426e0fb9`, token 0.0.10840036, input cost $0.052, six supplier transactions on HashScan):
+
+| Item | Call | Why |
+| --- | --- | --- |
+| Token risk | BUY | grade A: No post-quantum successor key committed |
+| Pool stress | CAUTION | pool mode volatile, deviation 0.00176 |
+| News | CAUTION | neutral at 0.98 confidence, HBAR $0.0487 |
+| Oracles | BUY | Chainlink vs Supra gap 14 bps, Chainlink 285s old |
+
+Token risk is read for the token in the request. The pool, price, news, divergence and oracle sections describe the HBAR market that token trades against, and the call per item says which it is.
 
 ## Guardrails
 
 Margin spends its own money, so every limit is in code and every trigger is a line on the ledger.
 
 - **Spend caps**: $0.075 of supplier spend per brief and $1 per day.
-- **No paying twice**: each supplier is paid once per brief. A payment is signed once and never re-signed on a timeout, a 429 or a lost reply. The settled transaction id is read back from the mirror node, and a payment that left the account but could not be confirmed is booked as a cost with its transaction.
+- **No paying twice**: each paid call is made once per brief. A payment is signed once and never re-signed on a timeout, a 429 or a lost reply. The settled transaction id is read back from the mirror node, and a payment that left the account but could not be confirmed is booked as a cost with its transaction.
 - **Pause and conserve**: below two briefs of USDC it serves cached briefs only. Below one brief it answers `503 paused` before any buyer pays. The `shutdown` and `resume` lines at the start of the ledger are this guard firing until the account was funded.
 - **Margin guard**: a price that does not clear cost is never quoted.
 - **Skip and disclose**: a supplier that fails is left out of the brief, nothing is charged for that section, and a `skip` decision line says why.
@@ -35,6 +54,19 @@ git clone https://github.com/kaverimeshram/margin && cd margin && npm install --
 Add `--hbar` to pay in HBAR. The key stays on your machine and only signs the transfer.
 
 The call settles the payment, polls the Hedera mirror node until the transfer is `SUCCESS` with the exact credit to Margin, and prints the brief and the HashScan link.
+
+## Inputs
+
+| Supplier | Provides | Endpoint | Price |
+| --- | --- | --- | --- |
+| bunker ([repo](https://github.com/Abhishek222983101/bunker)) | token risk grade, key powers, findings | https://bunker-delta-two.vercel.app/api/x402/check | $0.01 |
+| pqm-agent | pool mode, volatility, pool vs reference deviation | https://pqm-agent.jayden-3af.workers.dev/signal/HBAR-USDC | $0.01 |
+| usevouch | HBAR price and news stance | https://usevouch.fly.dev/v1/price, /v1/signal | $0.003 each |
+| copay | SaucerSwap vs Uniswap divergence in bps | https://copay-testnet.akuti.xyz/v1/r/spread-agent-signal-divergence | $0.0015 |
+| sealcell via copay | Chainlink and Supra HBAR/USD with age, oracle gap, SaucerSwap V1 and V2 quotes | https://copay-testnet.akuti.xyz/v1/r/sealcell-hedera-defi-snapshot | $0.023 |
+| rhizo | paid inference that writes the brief | https://api.rhizo.reza.dev/v1/chat/completions | $0.003 |
+
+Divergence and oracles are both bought through CoPay. When CoPay does not answer, the brief ships with the other sections, the ledger carries a `skip` line for each missing one, and nothing is charged for them.
 
 ## Architecture
 
@@ -107,9 +139,24 @@ npx tsx scripts/serve.ts          # local server on :3402
 npm run e2e                       # buyer from a separate account pays, mirror confirms, ledger asserts
 ```
 
-Mainnet: `HEDERA_NETWORK=mainnet` switches the account, USDC token, Blocky402 mainnet facilitator, ledger topic, UAID and the supplier list (usevouch and rhizo answer on mainnet). `npm run mainnet` associates USDC, creates the topic and UAID, writes the capital and start lines, composes a live brief and appends the HashScan links below.
+The same code runs on Hedera mainnet with `HEDERA_NETWORK=mainnet`: the account, USDC token, Blocky402 mainnet facilitator, ledger topic and UAID switch together.
 
 Deploy: `vercel deploy --prod` with the `HEDERA_TESTNET_*`, `LEDGER_TESTNET_TOPIC_ID` and `AGENT_TESTNET_UAID` variables set.
+
+## Live books
+
+<!-- pnl:start -->
+Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 11:32 UTC.
+
+| Line | Value |
+| --- | --- |
+| Revenue from other accounts | $0.0000 (0 sales) |
+| Rehearsal sales from our own accounts, not counted | $0.7900 (7 sales) |
+| Input cost, every line a transaction | $0.1435 (24 supplier purchases) |
+| Live quote | $0.0753, 0 sales in 6h: 0.7x, floor cost x1.2 |
+| Trailing input cost per brief | $0.0359 |
+| USDC balance | $12.6235 |
+<!-- pnl:end -->
 
 ## Evidence
 
@@ -124,8 +171,10 @@ Live run against the deployed API, one paid brief end to end (every transaction 
 | Margin pays usevouch (news) | $0.003 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547979-061674012) |
 | Margin pays copay (divergence) | $0.001486 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547977-032915182) |
 | Margin pays rhizo (inference) | $0.003 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796547991-939618603) |
-| Sale line on the HCS ledger | | [tx](https://hashscan.io/testnet/transaction/1796548013.807008906) |
+| Sale line on the HCS ledger (seq 25) | | [mirror node message](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11759576/messages/25) |
+| Latest brief: Margin pays sealcell | $0.023 | [tx](https://hashscan.io/testnet/transaction/0.0.7162784-1796555865-328082896) |
 
+- The $0.10 buyer is 0.0.11759572, a separate account in the our-accounts list in `src/state.ts`; 0.0.10855086 funded it and the seed capital. Its sale is booked as rehearsal, not revenue.
 - Agent account created and funded: [HashScan](https://hashscan.io/testnet/transaction/0.0.10855086-1796546715-715341379)
 - Rehearsal USDC capital moved in: [HashScan](https://hashscan.io/testnet/transaction/0.0.11759572-1796547697-478997194)
 - Ledger topic: [HashScan](https://hashscan.io/testnet/topic/0.0.11759576)

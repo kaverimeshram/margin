@@ -1,5 +1,5 @@
 // Lists Margin in the HOL Registry Broker (hol.org) under its HCS-14 UAID: ledger auth with the Margin account, quote, register.
-// npx tsx scripts/hol-register.ts quote|register
+// npx tsx scripts/hol-register.ts quote|register|update
 import { RegistryBrokerClient } from '@hashgraphonline/standards-sdk'
 import { PrivateKey } from '@hiero-ledger/sdk'
 import { need } from '../src/env'
@@ -22,7 +22,7 @@ async function main() {
       display_name: 'Margin',
       alias: 'margin-x402',
       bio: 'Hedera DeFi risk brief agent. Buys token risk, pool stress, price, news and divergence from live x402 sellers, composes one brief with a BUY, CAUTION or AVOID call per item and resells it over x402. Every purchase and sale is on an HCS ledger.',
-      aiAgent: { type: 1, capabilities: [0, 1], model: 'margin-composer', creator: 'margin' },
+      aiAgent: { type: 1, capabilities: [6, 9, 10, 13] /* summarization, market intelligence, transaction analytics, security monitoring */, model: 'margin-composer', creator: 'margin' },
       uaid,
       properties: { endpoint: origin + '/api/brief', ucp: origin + '/.well-known/ucp', agentCard: origin + '/.well-known/agent-card.json', ledgerTopic: need('LEDGER_TESTNET_TOPIC_ID'), payment: 'x402 exact hedera:testnet USDC 0.0.429274 or HBAR' },
     },
@@ -32,6 +32,10 @@ async function main() {
   }
   const quote = await client.getRegistrationQuote(payload)
   console.log('quote', JSON.stringify(quote).slice(0, 800))
+  if (mode === 'update') {
+    const res = await client.updateAgent(need('HOL_UAID'), payload)
+    console.log('updated', JSON.stringify(res).slice(0, 600))
+  }
   if (mode === 'register') {
     const res = await client.registerAgent(payload)
     console.log('registered', JSON.stringify(res).slice(0, 1200))
