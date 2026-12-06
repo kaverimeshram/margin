@@ -146,16 +146,16 @@ Deploy: `vercel deploy --prod` with the `HEDERA_TESTNET_*`, `LEDGER_TESTNET_TOPI
 ## Live books
 
 <!-- pnl:start -->
-Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 11:32 UTC.
+Read from [/api/ledger](https://margin-x402.vercel.app/api/ledger) and [/api/health](https://margin-x402.vercel.app/api/health) at 2026-12-06 11:36 UTC.
 
 | Line | Value |
 | --- | --- |
 | Revenue from other accounts | $0.0000 (0 sales) |
-| Rehearsal sales from our own accounts, not counted | $0.7900 (7 sales) |
-| Input cost, every line a transaction | $0.1435 (24 supplier purchases) |
-| Live quote | $0.0753, 0 sales in 6h: 0.7x, floor cost x1.2 |
-| Trailing input cost per brief | $0.0359 |
-| USDC balance | $12.6235 |
+| Rehearsal sales from our own accounts, not counted | $0.8653 (8 sales) |
+| Input cost, every line a transaction | $0.1969 (31 supplier purchases) |
+| Live quote | $0.0827, 0 sales in 6h: 0.7x, floor cost x1.2 |
+| Trailing input cost per brief | $0.0394 |
+| USDC balance | $12.6454 |
 <!-- pnl:end -->
 
 ## Evidence
